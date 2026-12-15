@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Awat Saeed — PhD Machine Learning Researcher and Senior AI Engineer. Research in data-efficient learning and engineering in Generative AI, LLMs, RAG and agentic systems.">
+  <meta property="og:title" content="Awat Saeed | Machine Learning Researcher & AI Engineer">
+  <meta property="og:description" content="Bridging machine learning research and production AI engineering.">
+  <meta property="og:type" content="profile">
+  <title>Awat Saeed | Machine Learning Researcher & AI Engineer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg:#eef2f6; --panel:#f9fbfd; --ink:#16233b; --mute:#586a82;
+      --rule:#cdd6e2; --accent:#0f8b8d; --highlight:#c2185b;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --bg:#0f1726; --panel:#162033; --ink:#e6ecf5; --mute:#a1b0c5;
+        --rule:#293750; --accent:#3cc6c8; --highlight:#f06292;
+      }
+    }
+    * {box-sizing:border-box}
+    html {scroll-behavior:smooth;scroll-padding-top:76px}
+    @media (prefers-reduced-motion:reduce) {html{scroll-behavior:auto}}
+    body {margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Newsreader",Georgia,serif}
+    a {color:var(--accent);text-underline-offset:3px}
+    a:focus-visible,summary:focus-visible {outline:3px solid var(--highlight);outline-offset:4px}
+    h1,h2,h3,nav,.eyebrow,.meta,.tag,.button {font-family:"Bricolage Grotesque",system-ui,sans-serif}
+    .wrap {max-width:960px;margin:auto;padding:0 24px}
+    .top {position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+    nav {display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 0;font-size:14px}
+    nav a {color:var(--mute);text-decoration:none}
+    nav a:hover,nav a.active {color:var(--ink)}
+    nav .brand {font-size:18px;font-weight:300;color:var(--ink);margin-right:auto}
+    .hero {padding:76px 0 66px}
+    .eyebrow {font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+    h1 {font-size:clamp(38px,7vw,48px);line-height:1.02;letter-spacing:-.035em;margin:12px 0}
+    .hero .role {font:600 clamp(17px,2.5vw,21px)/1.4 "Bricolage Grotesque",sans-serif;margin:0 0 18px}
+    .lede {max-width:680px;color:var(--mute);font-size:21px;margin:0 0 24px}
+    .links {display:flex;gap:18px;flex-wrap:wrap;font:600 15px "Bricolage Grotesque",sans-serif}
+    section {padding:48px 0;border-top:1px solid var(--rule)}
+    h2 {font-size:30px;line-height:1.2;margin:0 0 8px}
+    h3 {font-size:20px;line-height:1.3;margin:0 0 8px}
+    .intro {max-width:720px;color:var(--mute);margin:0 0 24px}
+    .question {font-size:24px;line-height:1.35;font-style:italic;border-left:3px solid var(--highlight);padding-left:16px;max-width:650px;margin:24px 0}
+    .grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+
+/* First three articles: normal width */
+.grid .card:nth-child(-n+3) {
+  grid-column: span 2;
+}
+
+/* Fourth and fifth articles: 1.5 times wider */
+.grid .card:nth-child(n+4) {
+  grid-column: span 3;
+}
+
+/* Mobile layout */
+@media (max-width: 650px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .grid .card {
+    grid-column: span 1;
+  }
+}
+    .card {background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:20px}
+    .card p {margin:0;color:var(--mute);font-size:17px}
+    .taglist {display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+    .tag {font-size:12px;color:var(--mute);border:1px solid var(--rule);border-radius:20px;padding:3px 9px}
+    .project {border-top:1px solid var(--rule);padding:20px 0}
+    .project summary {display:flex;justify-content:space-between;gap:18px;cursor:pointer;list-style:none}
+    .project summary::-webkit-details-marker {display:none}
+    .project summary:after {content:"+";font:700 25px "Bricolage Grotesque",sans-serif;color:var(--accent)}
+    .project[open] summary:after {content:"−"}
+    .project h3 {margin:3px 0 5px}
+    .meta {font-size:13px;color:var(--mute)}
+    .label {font:700 11px "Bricolage Grotesque",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+    .project-body {padding:12px 34px 0 0;color:var(--mute);font-size:17px}
+    .project-body p {margin:8px 0}
+    .impact {color:var(--accent);font:700 14px "Bricolage Grotesque",sans-serif}
+    .pipeline {display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:20px 0 28px}
+    .pipeline li {background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:5px 9px;font:500 13px "Bricolage Grotesque",sans-serif}
+    .publication {padding:14px 0;border-top:1px solid var(--rule);font-size:16px}
+    .publication p {margin:0}
+    .publication em {color:var(--mute)}
+    .toolbox {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+    .toolbox h3 {font-size:16px}
+    .toolbox p {font-size:16px;color:var(--mute);margin:0}
+    .more {margin-top:24px}
+    .more summary {cursor:pointer;color:var(--accent);font:600 15px "Bricolage Grotesque",sans-serif}
+    footer {padding:36px 0 52px;border-top:1px solid var(--rule);color:var(--mute);font-size:16px}
+    footer p {margin:8px 0}
+    @media(max-width:650px) {
+      .hero {padding:52px 0}
+      nav {gap:12px}
+      nav .brand {width:50%;margin-bottom:2px}
+      section {padding:38px 0}
+      .project-body {padding-right:0}
+    }
+    /* Research workflow images */
+.image-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  min-height: 40px;
+}
+
+.image-card img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 360px;
+  object-fit: contain;
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+  .image-card img {
+    height: auto;
+    max-height: 820px;
+  }
+}
+
+/* Full-width AI architecture image */
+.full-width-image {
+  width: 100%;
+  margin: 30px 0;
+  padding: 0 20px;
+}
+
+.full-width-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+  .full-width-image {
+    padding: 0 10px;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <nav aria-label="Main navigation">
+        <a class="brand" href="#top">Awat Saeed</a>
+        <a href="#research">Research</a>
+        <a href="#engineering">AI Engineering</a>
+        <a href="#projects">Projects</a>
+        <a href="#publications">Publications</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <div class="hero">
+      <h1>Awat Saeed</h1>
+      <div class="eyebrow">Senior AI/ML Engineer | Data Scientist</div>
+      <p class="role"> </p>
+      <p class="role">Bridging machine learning research and production AI engineering.</p>
+      <p class="intro">I work across data-efficient machine learning, Generative AI and enterprise AI systems, with a focus on building intelligent solutions that are reliable, scalable and useful in real-world settings.</p>
+  <div class="links">
+        <a href="#projects">Explore projects</a>
+        <a href="https://github.com/AwatSaeed" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/awat-saeed-phd-9a25525b/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:Awat.Saeed@gmail.com">Email me</a>
+      </div>
+    </div>
+
+    <section id="research">
+      <h2>Research</h2>
+      <p class="intro">I hold a PhD in Machine Learning. My research focused on data-efficient learning, particularly combining Active Learning and Semi-Supervised Learning to learn effectively from limited labelled data.</p>
+      <p class="question">How can we build accurate and reliable AI systems when labelled data is scarce, noisy or expensive to obtain?</p>
+  
+      <p class="intro">My research explores how machine learning systems can make better use of limited labelled data and larger unlabelled datasets, reducing annotation effort while improving generalisation.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>Active Learning</h3>
+          <p>Selecting the most informative examples for human annotation, making better use of limited labelling budgets.</p>
+          <div class="taglist"><span class="tag">Uncertainty sampling</span><span class="tag">Query by committee</span><span class="tag">BatchBALD</span><span class="tag">Core-set</span></div>
+        </article>
+        <article class="card">
+          <h3>Semi-Supervised Learning</h3>
+          <p>Combining small labelled datasets with larger unlabelled datasets to improve predictive performance.</p>
+          <div class="taglist"><span class="tag">Label propagation</span><span class="tag">Mean Teacher</span><span class="tag">MixMatch</span><span class="tag">FixMatch</span></div>
+        </article>
+        <article class="card">
+          <h3>Self-Supervised Learning</h3>
+          <p>Learning useful representations from data without relying on manual labels.</p>
+          <div class="taglist"><span class="tag">SimCLR</span><span class="tag">BYOL</span><span class="tag">MAE</span><span class="tag">DINO</span></div>
+        </article>
+        <article class="card image-card">
+         <img src="images/active_learning.webp"
+              alt="Active learning workflow">
+        </article>
+         <article class="card image-card">
+            <img src="images/semi-supervised_learning.webp"
+              alt="Semi-supervised learning workflow">
+        </article>
+        <article class="card image-card">
+              <h3>Active Learning</h3>
+        </article>
+        </article>
+        <article class="card image-card">
+         <h3>Semi-Supervised Learning</h3>
+        </article>
+      </div>
+      <p class="intro" style="margin-top:22px">I am interested in applying these learning paradigms to structured and unstructured data, including tabular data, time series, text, images, audio and multimodal datasets.</p>
+      
+        <h3>Interactive research demonstrations</h3>
+        <p class="intro">Explore practical demonstrations of data-efficient learning methods.</p>
+        <ul>
+          <li><a href="active_learning_dashboard.html">Active Learning Dashboard</a> — query strategies compared with random sampling.</li>
+          <li><a href="semisupervised_learning_dashboard.html">Semi-Supervised Learning Dashboard</a> — the effect of unlabelled data on classifier behaviour.</li>
+          <li><a href="selfsupervised_learning_dashboard.html">Self-Supervised Learning on MNIST</a> — learning digit representations without labels.</li>
+        </ul>
+    
+    </section>
+
+    <section id="engineering">
+      <h2>AI Engineering</h2>
+       <p class="intro">Alongside my research, I have worked on applied machine learning, data science and AI engineering. My current interests include LLM applications, RAG, agentic systems, evaluation, AI security and enterprise architecture.</p>
+      <p class="intro">I design and develop practical AI solutions, connecting machine learning and foundation models with the data, infrastructure and controls needed for dependable applications.</p>
+      <ul class="pipeline" aria-label="AI engineering lifecycle">
+        <li>Machine Learning</li><li>Generative AI</li><li>LLMs</li><li>RAG</li><li>Agents</li><li>Evaluation</li><li>Security</li><li>MLOps</li><li>Cloud</li><li>Enterprise AI</li>
+      </ul>
+      <div class="grid">
+        <article class="card"><h3>LLMs & RAG</h3><p>LLM applications, embeddings, vector search, hybrid retrieval, reranking, structured outputs and model adaptation.</p></article>
+        <article class="card"><h3>Agents & Orchestration</h3><p>Agent workflows, planning, tool use, memory, multi-agent coordination, MCP and human approval.</p></article>
+        <article class="card"><h3>Evaluation & Security</h3><p>Model and RAG evaluation, regression testing, guardrails, prompt-injection defence, privacy and red teaming.</p></article>
+    </div>
+    <p> </p>
+    <div class="grid">
+        <article class="card"><h3>MLOps & Cloud</h3><p>Deployment, monitoring, tracing, CI/CD, infrastructure automation and cost and latency optimisation.</p></article>
+        <article class="card"><h3>Enterprise Architecture</h3><p>Modular AI platforms, integration patterns, governance, reliability, scalability and lifecycle management.</p></article>
+        <article class="card"><h3>Machine Learning</h3><p>Statistical modelling and deep learning across tabular, text, image, audio, video and time-series data.</p></article>
+      </div>
+   
+     <div class="full-width-image">
+      <p class="intro" style="margin-top:22px"><strong>Architecture explorer:</strong> <a href="ai_engineering_enterprise_platform_tree-tools.html">Enterprise AI Engineering Platform</a> — an interactive reference architecture covering orchestration, evaluation, security, deployment, observability and governance. It is an exploration scaffold, not a claim that every component has been production-tested.</p>
+    <img src="images/ai_engineering_enterprise_platform.gif"
+       alt="AI engineering enterprise platform">
+    </div>
+    
+    </section>
+ 
+  
+
+    <section id="projects">
+  <h2>Selected Projects</h2>
+  <p class="intro">A selection of research and engineering work across enterprise AI, Generative AI, applied machine learning and cybersecurity. Select a project to read more.</p>
+
+  <details class="project">
+    <summary><div><span class="label">Enterprise AI · 2026</span><h3>Enterprise Agentic AI & Multi-Agent Systems Architecture</h3><div class="meta">Agentic AI · Multi-Agent Systems · MCP</div></div></summary>
+    <div class="project-body">
+      <p>Designed a modular framework for intelligent applications and autonomous workflows. The architecture brings together specialised agents for reasoning, planning, task delegation, memory and tool selection, with supervisor-worker patterns, conditional routing, state management, checkpointing and human approval.</p>
+      <p class="meta">Technologies and concepts: LangGraph, OpenAI Agents SDK, PydanticAI, MCP, A2A, ReAct, tool calling and workflow orchestration.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Generative AI · 2026</span><h3>Enterprise Generative AI Platform & LLM Engineering</h3><div class="meta">LLM Infrastructure · Model Routing · Platform Architecture</div></div></summary>
+    <div class="project-body">
+      <p>Designed a provider-agnostic platform for enterprise LLM applications, with a unified model interface, dynamic routing, structured outputs, function calling, token management, fallback mechanisms, rate limiting and usage-based cost optimisation. Explored model adaptation through SFT, LoRA, QLoRA and quantisation.</p>
+      <p class="meta">Technologies and concepts: OpenAI, Gemini, Claude, open-weight models, PEFT, FastAPI, Python and asynchronous processing.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Research · 2026</span><h3>Reliability, Consistency and Robustness Evaluation of Large Language Models</h3><div class="meta">BRA(AI)N Research Project · University of East Anglia</div></div></summary>
+    <div class="project-body">
+      <p>Investigated the reliability and robustness of LLM-based evaluation systems by analysing scoring consistency, prompt sensitivity and output variability under stochastic inference conditions. Designed experimental approaches using multiple prompts and repeated model runs to examine the stability of model-generated assessments. Analysed variations in evaluation outcomes to identify potential inconsistencies and limitations in automated judgement. Developed reproducible assessment methodologies to support more reliable LLM evaluation and strengthen confidence in AI-assisted decision-making.</p>
+      <p class="meta">Focus: LLM evaluation, prompt sensitivity, reproducibility, human-in-the-loop assessment and responsible AI.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Research · 2025</span><h3>LLM-as-a-Judge for Generative AI Policy Evaluation</h3><div class="meta">BRA(AI)N Research Project · University of East Anglia</div></div></summary>
+    <div class="project-body">
+      <p>Contributed to research investigating the resilience, accountability and trustworthiness of AI systems. Developed evaluation pipelines to assess Generative AI policy adoption across UK universities, using repeated model runs, multi-prompt strategies, statistical analysis and expert judgement.</p>
+      <p class="meta">Focus: LLM evaluation, prompt sensitivity, reproducibility, human-in-the-loop assessment and responsible AI.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Healthcare AI · 2025</span><h3>Multi-Agent AI for Intelligent Healthcare Data Labelling</h3><div class="meta">Automated Annotation · Active Learning · Human Oversight</div></div></summary>
+    <div class="project-body">
+      <p>Developed a pilot framework combining specialised agents with active, semi-supervised and self-supervised learning, weak supervision and multimodal models. Human review and confidence-based escalation were included for ambiguous or high-risk cases.</p>
+      <p class="impact">Pilot demonstrated the potential to reduce manual annotation time by 40–60%.</p>
+      <p class="meta">Methods: SimCLR, MAE, Snorkel, FlyingSquid, uncertainty estimation and human-in-the-loop review.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Applied AI · 2024</span><h3>Fraud Detection Using Active Learning & Generative AI</h3><div class="meta">Fraud Detection · Intelligent Sampling · Synthetic Data</div></div></summary>
+    <div class="project-body">
+      <p>Designed a fraud detection framework combining Active Learning, generative models and intelligent sample selection. Explored a detector-generator-sampler approach to improve learning with fewer labelled financial transactions.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Deep Learning · 2024</span><h3>Multivariate Time-Series Anomaly Detection</h3><div class="meta">Network Security · Autoencoders · GANs · Transformers</div></div></summary>
+    <div class="project-body">
+      <p>Developed an ensemble approach using Autoencoders, GANs and Transformers to identify anomalous patterns in encrypted network traffic data, combining model predictions through majority voting.</p>
+      <p class="impact">Improved anomaly detection accuracy by 27%.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Applied ML · 2023</span><h3>Natural Language Data Analytics Using Large Language Models</h3><div class="meta">LLMs · Natural Language Querying · Data Analytics</div></div></summary>
+    <div class="project-body">
+      <p>Built a natural-language querying workflow for structured datasets, enabling users to explore and analyse data through conversational instructions rather than writing queries manually.</p>
+      <p class="meta">Technologies and concepts: PandasAI, Large Language Models, Python, Pandas and natural-language data interaction.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Cybersecurity · 2023</span><h3>Explainable AI for Network Traffic Classification</h3><div class="meta">Explainable AI · Network Security · Model Interpretability</div></div></summary>
+    <div class="project-body">
+      <p>Applied explainability techniques to network traffic classification models to improve transparency and interpretability. Investigated model predictions and feature contributions to better understand classification behaviour and support more trustworthy network intelligence.</p>
+      <p class="impact">Improved browser classification precision from 91.4% to 96%.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Applied ML · 2023</span><h3>Active Learning for Network Traffic Classification</h3><div class="meta">Production ML · Data Efficiency · Cybersecurity</div></div></summary>
+    <div class="project-body">
+      <p>Integrated Active Learning into a production classification workflow to select informative samples and reduce manual labelling requirements while maintaining classification performance.</p>
+      <p class="impact">Reduced the training dataset size by 70% for operating system detection.</p>
+    </div>
+  </details>
+
+  <details class="project">
+    <summary><div><span class="label">Applied ML · 2023</span><h3>Semi-Supervised Learning for Automated Network Traffic Classification</h3><div class="meta">Automated Annotation · Production ML</div></div></summary>
+    <div class="project-body">
+      <p>Integrated semi-supervised models into a production platform, using labelled metadata and unlabelled customer data to automate annotation and improve classification.</p>
+      <p class="impact">Achieved up to 99% annotation accuracy across millions of data points.</p>
+    </div>
+  </details>
+
+  <details class="more">
+    <summary>Explore additional projects</summary>
+    <div class="project-body">
+      <ul>
+        <li><strong>Stacking Ensemble Learning for Network Traffic Classification (2022):</strong> Integrated stacking classifiers into the Venari Data Science Library and evaluated them against ten alternative ensemble methods.</li>
+        <li><strong>Data Lake for Network Traffic Analytics (2022):</strong> Developed data integration, transformation and feature-generation workflows, reducing preparation time and processing costs by over 50%.</li>
+        <li><strong>Soil Moisture Estimation with Deep Learning and SAR Data (2021):</strong> Applied remote sensing and deep learning to soil moisture estimation.</li>
+        <li><strong>Crop and Soil Mapping with CNNs (2021):</strong> Explored convolutional networks and transfer learning for agricultural imagery.</li>
+        <li><strong>Agricultural Forecasting (2020):</strong> Applied Random Forest, Gradient Boosting and LightGBM to predictive modelling.</li>
+        <li><strong>Agricultural Data Integration (2019):</strong> Combined agricultural records, weather, satellite imagery and soil information for crop intelligence.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+    <section id="publications">
+      <h2>Publications & Academic Contributions</h2>
+      <p class="intro">Selected doctoral, conference and academic research contributions.</p>
+      <div class="publication"><p><strong>Saeed, A. A. (2018).</strong> <em>Empirical Evaluation of Semi-Supervised Naïve Bayes for Active Learning.</em> Doctoral dissertation, University of East Anglia.</p></div>
+      <div class="publication"><p><strong>Saeed, A. A., Cawley, G. C., & Bagnall, A. (2015).</strong> “Benchmarking the Semi-Supervised Naïve Bayes Classifier.” <em>International Joint Conference on Neural Networks (IJCNN), IEEE.</em></p></div>
+      <div class="publication"><p><strong>Saeed, A., Cawley, G., & Bagnall, T. (2016).</strong> “Differential Weighting of Labelled and Unlabelled Patterns.” <em>School of Computing Sciences, Postgraduate Research Day: Book of Abstracts.</em></p></div>
+      <div class="publication"><p><strong>Saeed, A., Cawley, G., & Bagnall, T. (2014).</strong> “Semi-Supervised Gaussian Naïve Bayes Classifier.” <em>School of Computing Sciences, Postgraduate Research Day: Book of Abstracts.</em></p></div>
+      <div class="publication"><p><strong>Saeed, A., Cawley, G., & Bagnall, T. (2013).</strong> “Active Learning Models for Machine Learning.” <em>School of Computing Sciences, Postgraduate Research Day: Book of Abstracts.</em></p></div>
+      <details class="more">
+        <summary>Show earlier academic contributions</summary>
+        <div class="project-body">
+          <div class="publication"><p><strong>Muhammed, B. Bakhan, & Saeed, A. A. (2011).</strong> <em>Time Series Forecasting with Neural Networks (ANN): A Comparative Study Using Temperature Data.</em> Final-year project, University of Sulaimani.</p></div>
+          <div class="publication"><p><strong>Saeed, A. A., & Rahi, A. K. (2010).</strong> <em>Two-Products Association Rule Mining for Every Side in Market Basket Data.</em> International conference, University of Al-Mustansiriya, Iraq.</p></div>
+          <div class="publication"><p><strong>Saeed, A. A., & Rahi, A. K. (2009).</strong> <em>Using Statistical Data Mining for Market Basket Analysis.</em> International conference, University of Al-Qadisiyah, Iraq.</p></div>
+          <div class="publication"><p><strong>Saeed, A. A. (2008).</strong> <em>Association Rule Mining for Analyzing Altun-Mall Market Basket in Sulaimani.</em> MSc dissertation, University of Sulaimani.</p></div>
+          <div class="publication"><p><strong>Saeed, A. A. (2006).</strong> <em>Infomatrix International Computer Project Competition.</em> Scientific conference and international computer project competition, Bucharest, Romania.</p></div>
+        </div>
+      </details>
+    </section>
+
+    <section id="toolbox">
+      <h2>Toolbox</h2>
+      <div class="toolbox">
+        <div><h3>Languages & Machine Learning</h3><p>Python, PyTorch, TensorFlow, scikit-learn, NumPy, pandas</p></div>
+        <div><h3>Generative AI</h3><p>Hugging Face, LLM APIs, embeddings, vector databases</p></div>
+        <div><h3>Services & Delivery</h3><p>FastAPI, Docker, Kubernetes, Terraform, GitHub Actions</p></div>
+        <div><h3>Cloud</h3><p>AWS, Google Cloud, Microsoft Azure</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="wrap">
+      <h2>Contact</h2>
+      <p>Open to research collaboration, technical discussion and AI engineering opportunities.</p>
+      <p><a href="mailto:Awat.Saeed@gmail.com">Awat.Saeed@gmail.com</a> ·
+         <a href="https://github.com/AwatSaeed" target="_blank" rel="noopener">GitHub</a> ·
+         <a href="https://www.linkedin.com/in/awat-saeed-phd-9a25525b/" target="_blank" rel="noopener">LinkedIn</a></p>
+      <p>© Awat Saeed</p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const links = [...document.querySelectorAll('nav a[href^="#"]')];
+      const sections = links.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+      if (!('IntersectionObserver' in window)) return;
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          links.forEach(link => link.classList.toggle('active', link.hash === `#${entry.target.id}`));
+        });
+      }, { rootMargin: '-35% 0px -55% 0px' });
+      sections.forEach(section => observer.observe(section));
+    })();
+  </script>
+</body>
+</html>

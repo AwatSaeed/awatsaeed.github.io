@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semi-Supervised Learning</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Exact Streamlit App Background & Typography */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 80% 90%, #4a2fb0 0%, transparent 40%),
+        radial-gradient(circle at 10% 20%, #2f6bff 0%, transparent 45%),
+        linear-gradient(135deg, #120a3a 0%, #1b0f4d 50%, #241263 100%);
+      background-attachment: fixed;
+      color: #ffffff;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Sidebar Styling matching Streamlit stSidebar */
+    .st-sidebar {
+      background: linear-gradient(180deg, #120a3a 0%, #1b0f4d 60%, #2a1470 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Main Title white underline matching h1 CSS */
+    .st-title {
+      padding-bottom: 15px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+    }
+
+    /* Primary Button matching .stButton > button */
+    .st-btn-primary {
+      background: linear-gradient(90deg, #2f6bff, #4f9bff);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: opacity 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 14px rgba(47, 107, 255, 0.35);
+    }
+    .st-btn-primary:hover:not(:disabled) {
+      opacity: 0.88;
+      box-shadow: 0 6px 20px rgba(79, 155, 255, 0.5);
+    }
+    .st-btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .st-btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Secondary Button (Stop / Reset) */
+    .st-btn-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f2f2f7;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .st-btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .st-btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Custom Streamlit-style Range Sliders */
+    input[type="range"].st-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].st-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff4b4b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 75, 75, 0.65);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].st-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].st-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff4b4b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 75, 75, 0.65);
+      cursor: pointer;
+    }
+
+    /* Custom Radio Buttons matching Streamlit */
+    input[type="radio"].st-radio {
+      accent-color: #ff4b4b;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Streamlit Progress Bar */
+    .st-progress-track {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .st-progress-fill {
+      background: linear-gradient(90deg, #2f6bff, #4f9bff);
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease-out;
+    }
+
+    /* Streamlit Alerts (st.info, st.success, st.warning) */
+    .st-alert-info {
+      background: rgba(47, 107, 255, 0.22);
+      border: 1px solid rgba(79, 155, 255, 0.45);
+      color: #dbeafe;
+      border-radius: 8px;
+    }
+    .st-alert-success {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #d1fae5;
+      border-radius: 8px;
+    }
+    .st-alert-warning {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fef3c7;
+      border-radius: 8px;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(18, 10, 58, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-screen overflow-x-hidden">
+
+  <!-- Mobile Sidebar Toggle Header -->
+  <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#120a3a]/90 border-b border-white/10 sticky top-0 z-30 backdrop-blur-md">
+    <div class="flex items-center gap-2.5">
+      <div class="w-3 h-3 rounded-full bg-[#4f9bff] shadow-[0_0_8px_#4f9bff]"></div>
+      <span class="font-bold text-sm tracking-wide text-white/90">SSL Controls</span>
+    </div>
+    <button id="mobileToggleBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+      Toggle Sidebar
+    </button>
+  </div>
+
+  <!-- =========================
+       SIDEBAR (st.sidebar)
+       ========================= -->
+  <aside id="sidebar" class="st-sidebar w-full lg:w-[320px] xl:w-[340px] flex-shrink-0 p-6 flex flex-col justify-between z-20 transition-all">
+    <div class="space-y-6">
+      <!-- Logo Container (Logo.png replacement + custom upload support) -->
+      <div class="pt-1">
+        <div id="logoWrapper" class="relative group rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 p-3.5 flex items-center justify-center transition hover:border-white/25">
+          <!-- Default Stylized Brand SVG Logo -->
+          <div id="defaultLogoSvg" class="w-full flex items-center gap-3.5">
+            <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
+              <defs>
+                <linearGradient id="logoGrad1" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2f6bff"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+                <linearGradient id="logoGrad2" x1="64" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ff4d6d"/>
+                  <stop offset="100%" stop-color="#ffd166"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#logoGrad1)" fill-opacity="0.22" stroke="url(#logoGrad1)" stroke-width="2"/>
+              <!-- Two Moons Motif -->
+              <path d="M18 36C18 26.0589 26.0589 18 36 18C41.2 18 45.8 20.2 49 23.8" stroke="#4da3ff" stroke-width="4" stroke-linecap="round"/>
+              <path d="M46 28C46 37.9411 37.9411 46 28 46C22.8 46 18.2 43.8 15 40.2" stroke="url(#logoGrad2)" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="22" cy="24" r="3.5" fill="#4da3ff"/>
+              <circle cx="42" cy="40" r="3.5" fill="#ff4d6d"/>
+              <circle cx="32" cy="32" r="2.8" fill="#ffd166"/>
+            </svg>
+            <div class="leading-tight">
+              <div class="text-sm font-extrabold tracking-wide text-white">Machine Learning Research Lab</div>
+              <!--<div class="text-[11px] font-medium text-blue-200/75">Label Propagation Engine</div>-->
+            </div>
+          </div>
+
+          <!-- Custom Uploaded Image Preview (hidden until user selects Logo.png) -->
+          <img id="customLogoImg" alt="Custom Logo" class="hidden max-h-24 w-auto object-contain rounded-lg" />
+
+          <!-- Subtle Upload Logo.png Overlay Button -->
+          <label for="logoFileInput" title="Load custom Logo.png" class="absolute bottom-1.5 right-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition cursor-pointer bg-[#120a3a]/90 hover:bg-[#2f6bff] text-white/90 text-[10px] font-semibold px-2 py-1 rounded-md border border-white/15">
+            Load Logo.png
+          </label>
+          <input id="logoFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Dataset Selector (Moons, Circle, Nonlinear) -->
+      <div class="space-y-2">
+        <label for="datasetSelect" class="block text-sm font-medium text-[#f2f2f7]">Dataset</label>
+        <select id="datasetSelect" class="w-full bg-[#120a3a]/90 border border-white/20 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[#4f9bff] cursor-pointer">
+          <option value="moons">Moons</option>
+          <option value="circle">Circle</option>
+          <option value="nonlinear">Nonlinear</option>
+        </select>
+      </div>
+
+      <!-- Run Mode Radio (st.sidebar.radio) -->
+      <div class="space-y-2.5">
+        <label class="block text-sm font-medium text-[#f2f2f7]">Run Mode</label>
+        <div class="space-y-2">
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="runMode" value="Fixed Iterations" checked class="st-radio" />
+            <span>Fixed Iterations</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="runMode" value="Until Fully Labeled" class="st-radio" />
+            <span>Until Fully Labeled</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Max Iterations Slider -->
+      <div id="maxIterContainer" class="space-y-1.5 transition-opacity duration-200">
+        <div class="flex justify-between items-center text-sm">
+          <label for="maxIterSlider" class="font-medium text-[#f2f2f7]">Max Iterations</label>
+          <span id="maxIterValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded">20</span>
+        </div>
+        <input id="maxIterSlider" type="range" min="1" max="100" step="1" value="20" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>1</span>
+          <span>100</span>
+        </div>
+      </div>
+
+      <!-- Pseudo-label batch Slider (k_best) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-sm">
+          <label for="kBestSlider" class="font-medium text-[#f2f2f7]">Pseudo-label batch</label>
+          <span id="kBestValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded">40</span>
+        </div>
+        <input id="kBestSlider" type="range" min="5" max="100" step="1" value="40" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>5</span>
+          <span>100</span>
+        </div>
+      </div>
+
+      <!-- Noise Slider -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-sm">
+          <label for="noiseSlider" class="font-medium text-[#f2f2f7]">Noise</label>
+          <span id="noiseValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded">0.08</span>
+        </div>
+        <input id="noiseSlider" type="range" min="0.0" max="0.5" step="0.01" value="0.08" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>0.00</span>
+          <span>0.50</span>
+        </div>
+      </div>
+
+      <!-- Sidebar Info Banner (st.sidebar.info) -->
+      <div class="st-alert-info px-4 py-3 text-sm flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-blue-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+        </svg>
+        <span>Click Run to start</span>
+      </div>
+
+      <!-- Run SSL & Stop/Reset Buttons -->
+      <div class="space-y-2.5 pt-1">
+        <button id="runBtn" class="st-btn-primary w-full py-2.5 px-4 text-sm tracking-wide cursor-pointer flex items-center justify-center gap-2">
+          <svg id="runIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+          </svg>
+          <span id="runBtnText">Run SSL</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="stopBtn" disabled class="st-btn-secondary py-2 px-3 text-xs cursor-pointer">
+            Stop
+          </button>
+          <button id="resetBtn" class="st-btn-secondary py-2 px-3 text-xs cursor-pointer">
+            Reset Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Legend / Model Details -->
+    <div class="mt-8 pt-4 border-t border-white/10 text-xs text-white/65 space-y-2">
+      <div class="font-semibold text-white/85 uppercase tracking-wider text-[10px]">Dataset &amp; Kernel Info</div>
+      <div class="flex justify-between">
+        <span>Topology:</span>
+        <span id="sidebarDatasetInfo" class="font-mono text-white/90">make_moons</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Samples:</span>
+        <span class="font-mono text-white/90">2,000</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Initial Labeled:</span>
+        <span class="font-mono text-white/90">100 (50 / class)</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Kernel:</span>
+        <span class="font-mono text-white/90">RBF (&gamma; = 20)</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================
+       MAIN CONTENT AREA
+       ========================= -->
+  <main class="flex-1 px-5 sm:px-10 lg:px-14 py-8 lg:py-10 max-w-6xl mx-auto w-full flex flex-col">
+    <!-- Page Title (st.title) -->
+    <header class="mb-6">
+      <h1 class="st-title text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        Semi-Supervised Learning
+        <div class="text-[11px] font-medium text-blue-200/75">Label Propagation Engine</div>
+      </h1>
+    </header>
+
+    <!-- Progress Bar (st.progress) -->
+    <div class="mb-4">
+      <div class="st-progress-track w-full">
+        <div id="progressBar" class="st-progress-fill" style="width: 5%;"></div>
+      </div>
+    </div>
+
+    <!-- Status Metrics & Banner (status.markdown / status.success / status.warning) -->
+    <div id="statusContainer" class="mb-5">
+      <div id="metricsRow" class="flex flex-wrap items-center justify-between sm:justify-around gap-4 py-3 px-4 rounded-xl bg-white/[0.04] border border-white/10 text-lg sm:text-xl font-bold tracking-tight">
+        <div>
+          Labeled data (<span id="labeledCountText" class="text-white">100</span>/<span id="totalCountText">2000</span>)
+        </div>
+        <div>
+          Unlabeled data (<span id="unlabeledCountText" class="text-white">1900</span>)
+        </div>
+      </div>
+
+      <!-- Alert Message Box (Success / Warning) -->
+      <div id="alertBanner" class="hidden mt-3 px-4 py-3 text-sm font-medium flex items-center gap-2.5">
+        <span id="alertIcon"></span>
+        <span id="alertMessage"></span>
+      </div>
+    </div>
+
+    <!-- Visualization Canvas Card (placeholder.pyplot) -->
+    <div class="flex-1 flex flex-col items-center justify-center bg-[#120a3a] rounded-2xl border border-black/40 shadow-2xl p-3 sm:p-5 relative overflow-hidden">
+      <!-- Legend Pill Bar -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2.5 px-2 text-xs">
+        <div class="text-white/65 font-medium">
+          Decision Boundary Box: <span class="text-white/90 font-mono">X_train[y != -1]</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/10">
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full inline-block" style="background-color: #ff4d6d;"></span>
+            <span class="text-white/90">Class 0</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full inline-block" style="background-color: #4da3ff;"></span>
+            <span class="text-white/90">Class 1</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full inline-block" style="background-color: #ffd166;"></span>
+            <span class="text-white/90">Unlabeled (-1)</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full inline-block border-2 border-white"></span>
+            <span class="text-white/90">Just labeled</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Responsive Canvas Container (10:11.5 ratio matching figsize=(10, 12)) -->
+      <div id="canvasWrapper" class="w-full relative rounded-xl overflow-hidden bg-[#120a3a]" style="aspect-ratio: 10 / 11; max-height: 760px;">
+        <canvas id="plotCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================
+       JAVASCRIPT: DATASET, LABEL PROPAGATION & RENDERER
+       ========================= -->
+  <script>
+    (function () {
+      // ---------------------------------------------------------
+      // 1. Seeded PRNG (Mulberry32) & Gaussian Box-Muller
+      //    Matches scikit-learn make_moons(..., random_state=0)
+      // ---------------------------------------------------------
+      function createRng(seed) {
+        let state = seed >>> 0;
+        return function () {
+          state |= 0;
+          state = (state + 0x6D2B79F5) | 0;
+          let t = Math.imul(state ^ (state >>> 15), 1 | state);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createGaussianRng(seed) {
+        const rand = createRng(seed);
+        let spare = null;
+        return function () {
+          if (spare !== null) {
+            const val = spare;
+            spare = null;
+            return val;
+          }
+          let u = 0;
+          let v = 0;
+          while (u === 0) u = rand();
+          while (v === 0) v = rand();
+          const mag = Math.sqrt(-2.0 * Math.log(u));
+          spare = mag * Math.sin(2.0 * Math.PI * v);
+          return mag * Math.cos(2.0 * Math.PI * v);
+        };
+      }
+
+      // ---------------------------------------------------------
+      // 2. Dataset Generator: load_data()
+      //    Supports:
+      //      - "moons"     : Interlocking Moons (swapped X1/X2)
+      //      - "circle"    : Concentric Circles
+      //      - "nonlinear" : Nonlinear Multi-Cluster Blobs
+      //    Initial labeled seeds: 50 Class 0 + 50 Class 1
+      // ---------------------------------------------------------
+      function loadData(noiseVal, datasetType = "moons") {
+        const nSamples = 2000;
+        const nHalf = Math.floor(nSamples / 2); // 1000 per class
+        const gauss = createGaussianRng(0);
+        const uniform = createRng(42);
+
+        const rawX0 = new Float64Array(nSamples);
+        const rawX1 = new Float64Array(nSamples);
+        const rawY = new Int32Array(nSamples);
+
+        const idxL = [];
+        const isLabeled = new Uint8Array(nSamples);
+
+        if (datasetType === "circle") {
+          // Concentric Circles: Class 0 inner disc/ring, Class 1 outer ring
+          for (let i = 0; i < nHalf; i++) {
+            const angle = (2.0 * Math.PI * i) / nHalf;
+            const r = 0.42 + gauss() * (noiseVal * 0.65);
+            rawX0[i] = r * Math.cos(angle);
+            rawX1[i] = r * Math.sin(angle);
+            rawY[i] = 0;
+          }
+          for (let i = 0; i < nHalf; i++) {
+            const idx = nHalf + i;
+            const angle = (2.0 * Math.PI * i) / nHalf;
+            const r = 1.05 + gauss() * (noiseVal * 0.65);
+            rawX0[idx] = r * Math.cos(angle);
+            rawX1[idx] = r * Math.sin(angle);
+            rawY[idx] = 1;
+          }
+          // Contiguous arc seeds so LabelPropagation expands step-by-step around both rings
+          for (let i = 50; i < 100; i++) {
+            idxL.push(i);
+            isLabeled[i] = 1;
+          }
+          for (let i = 1050; i < 1100; i++) {
+            idxL.push(i);
+            isLabeled[i] = 1;
+          }
+        } else if (datasetType === "nonlinear") {
+          // Nonlinear XOR / Checkerboard Clusters:
+          // Class 0: Top-Left (-0.65, 0.65) & Bottom-Right (0.65, -0.65)
+          // Class 1: Top-Right (0.65, 0.65) & Bottom-Left (-0.65, -0.65)
+          const spread = 0.24 + noiseVal * 0.45;
+          for (let i = 0; i < nHalf; i++) {
+            const quadrant = i < nHalf / 2 ? 0 : 1;
+            const cx = quadrant === 0 ? -0.65 : 0.65;
+            const cy = quadrant === 0 ? 0.65 : -0.65;
+            rawX0[i] = cx + gauss() * spread;
+            rawX1[i] = cy + gauss() * spread;
+            rawY[i] = 0;
+          }
+          for (let i = 0; i < nHalf; i++) {
+            const idx = nHalf + i;
+            const quadrant = i < nHalf / 2 ? 0 : 1;
+            const cx = quadrant === 0 ? 0.65 : -0.65;
+            const cy = quadrant === 0 ? 0.65 : -0.65;
+            rawX0[idx] = cx + gauss() * spread;
+            rawX1[idx] = cy + gauss() * spread;
+            rawY[idx] = 1;
+          }
+          // Seed 25 points in each of the 4 nonlinear lobes (50 Class 0, 50 Class 1)
+          for (let i = 20; i < 45; i++) { idxL.push(i); isLabeled[i] = 1; }
+          for (let i = 520; i < 545; i++) { idxL.push(i); isLabeled[i] = 1; }
+          for (let i = 1020; i < 1045; i++) { idxL.push(i); isLabeled[i] = 1; }
+          for (let i = 1520; i < 1545; i++) { idxL.push(i); isLabeled[i] = 1; }
+        } else {
+          // Default: Interlocking Dual Moons (matches sklearn make_moons)
+          for (let i = 0; i < nHalf; i++) {
+            const angle = (Math.PI * i) / (nHalf - 1);
+            rawX0[i] = Math.cos(angle) + gauss() * noiseVal;
+            rawX1[i] = Math.sin(angle) + gauss() * noiseVal;
+            rawY[i] = 0;
+          }
+          for (let i = 0; i < nHalf; i++) {
+            const idx = nHalf + i;
+            const angle = (Math.PI * i) / (nHalf - 1);
+            rawX0[idx] = 1.0 - Math.cos(angle) + gauss() * noiseVal;
+            rawX1[idx] = 1.0 - Math.sin(angle) - 0.5 + gauss() * noiseVal;
+            rawY[idx] = 1;
+          }
+          for (let i = 50; i < 100; i++) {
+            idxL.push(i);
+            isLabeled[i] = 1;
+          }
+          for (let i = 1050; i < 1100; i++) {
+            idxL.push(i);
+            isLabeled[i] = 1;
+          }
+        }
+
+        const X1 = new Float64Array(nSamples);
+        const X2 = new Float64Array(nSamples);
+        const y = new Int32Array(nSamples);
+
+        let ptr = 0;
+        // Labeled rows first (for moons: X1 = X[:, 1], X2 = X[:, 0]; for circle/nonlinear: X1 = X[:, 0], X2 = X[:, 1])
+        const swapAxes = datasetType === "moons";
+        for (let k = 0; k < idxL.length; k++) {
+          const orig = idxL[k];
+          X1[ptr] = swapAxes ? rawX1[orig] : rawX0[orig];
+          X2[ptr] = swapAxes ? rawX0[orig] : rawX1[orig];
+          y[ptr] = rawY[orig];
+          ptr++;
+        }
+        // Unlabeled rows next with label = -1
+        for (let i = 0; i < nSamples; i++) {
+          if (!isLabeled[i]) {
+            X1[ptr] = swapAxes ? rawX1[i] : rawX0[i];
+            X2[ptr] = swapAxes ? rawX0[i] : rawX1[i];
+            y[ptr] = -1;
+            ptr++;
+          }
+        }
+
+        return { X1, X2, y, total: nSamples };
+      }
+
+      // ---------------------------------------------------------
+      // 3. LabelPropagation (RBF kernel, gamma=20)
+      //    Matches sklearn.semi_supervised.LabelPropagation
+      // ---------------------------------------------------------
+      class LabelPropagationModel {
+        constructor(gamma = 20.0, maxIter = 200, tol = 1e-4) {
+          this.gamma = gamma;
+          this.maxIter = maxIter;
+          this.tol = tol;
+          this.X1 = null;
+          this.X2 = null;
+          this.F0 = null;
+          this.F1 = null;
+          this.n = 0;
+        }
+
+        fit(X1, X2, y) {
+          const n = y.length;
+          this.n = n;
+          this.X1 = X1;
+          this.X2 = X2;
+
+          // Build sparse/cutoff RBF affinity rows (for gamma=20, exp(-20*d^2) < 1e-12 when d^2 > 1.4)
+          const cutoffSq = 1.4;
+          const neighborsIdx = new Array(n);
+          const neighborsW = new Array(n);
+          const gamma = this.gamma;
+
+          for (let i = 0; i < n; i++) {
+            const xi1 = X1[i];
+            const xi2 = X2[i];
+            const idxList = [];
+            const wList = [];
+            let rowSum = 0.0;
+
+            for (let j = 0; j < n; j++) {
+              const dx1 = xi1 - X1[j];
+              const dx2 = xi2 - X2[j];
+              const d2 = dx1 * dx1 + dx2 * dx2;
+              if (d2 <= cutoffSq) {
+                const w = Math.exp(-gamma * d2);
+                idxList.push(j);
+                wList.push(w);
+                rowSum += w;
+              }
+            }
+
+            // Row-normalize transition matrix T = D^-1 W
+            if (rowSum > 0) {
+              for (let k = 0; k < wList.length; k++) {
+                wList[k] /= rowSum;
+              }
+            } else {
+              idxList.push(i);
+              wList.push(1.0);
+            }
+
+            neighborsIdx[i] = Int32Array.from(idxList);
+            neighborsW[i] = Float64Array.from(wList);
+          }
+
+          // Initialize label distribution Y_init (n x 2)
+          let F0 = new Float64Array(n);
+          let F1 = new Float64Array(n);
+          const clamped = new Uint8Array(n);
+
+          for (let i = 0; i < n; i++) {
+            if (y[i] === 0) {
+              F0[i] = 1.0;
+              F1[i] = 0.0;
+              clamped[i] = 1;
+            } else if (y[i] === 1) {
+              F0[i] = 0.0;
+              F1[i] = 1.0;
+              clamped[i] = 1;
+            }
+          }
+
+          let nextF0 = new Float64Array(n);
+          let nextF1 = new Float64Array(n);
+
+          // Iterative propagation + clamping labeled nodes
+          for (let iter = 0; iter < this.maxIter; iter++) {
+            let maxDiff = 0.0;
+
+            for (let i = 0; i < n; i++) {
+              if (clamped[i]) {
+                nextF0[i] = F0[i];
+                nextF1[i] = F1[i];
+                continue;
+              }
+
+              const nIdx = neighborsIdx[i];
+              const nW = neighborsW[i];
+              let sum0 = 0.0;
+              let sum1 = 0.0;
+
+              for (let k = 0; k < nIdx.length; k++) {
+                const j = nIdx[k];
+                const w = nW[k];
+                sum0 += w * F0[j];
+                sum1 += w * F1[j];
+              }
+
+              nextF0[i] = sum0;
+              nextF1[i] = sum1;
+
+              const d0 = Math.abs(sum0 - F0[i]);
+              const d1 = Math.abs(sum1 - F1[i]);
+              if (d0 > maxDiff) maxDiff = d0;
+              if (d1 > maxDiff) maxDiff = d1;
+            }
+
+            const tmp0 = F0;
+            F0 = nextF0;
+            nextF0 = tmp0;
+
+            const tmp1 = F1;
+            F1 = nextF1;
+            nextF1 = tmp1;
+
+            if (maxDiff < this.tol) break;
+          }
+
+          // Normalize probabilities for unlabeled nodes
+          for (let i = 0; i < n; i++) {
+            const s = F0[i] + F1[i];
+            if (s > 1e-12) {
+              F0[i] /= s;
+              F1[i] /= s;
+            } else {
+              F0[i] = 0.5;
+              F1[i] = 0.5;
+            }
+          }
+
+          this.F0 = F0;
+          this.F1 = F1;
+        }
+
+        // Predict class labels and max confidence probabilities for unlabeled indices
+        predictUnlabeled(unlabeledIndices) {
+          const m = unlabeledIndices.length;
+          const preds = new Int32Array(m);
+          const scores = new Float64Array(m);
+
+          for (let k = 0; k < m; k++) {
+            const idx = unlabeledIndices[k];
+            const p0 = this.F0[idx];
+            const p1 = this.F1[idx];
+            if (p1 > p0) {
+              preds[k] = 1;
+              scores[k] = p1;
+            } else {
+              preds[k] = 0;
+              scores[k] = p0;
+            }
+          }
+          return { preds, scores };
+        }
+
+        // Predict class labels on an arbitrary 2D grid (xx, yy) using kernel weights to training points
+        predictGrid(gridX1, gridX2) {
+          const m = gridX1.length;
+          const n = this.n;
+          const X1 = this.X1;
+          const X2 = this.X2;
+          const F0 = this.F0;
+          const F1 = this.F1;
+          const gamma = this.gamma;
+          const preds = new Uint8Array(m);
+
+          for (let g = 0; g < m; g++) {
+            const gx1 = gridX1[g];
+            const gx2 = gridX2[g];
+            let s0 = 0.0;
+            let s1 = 0.0;
+
+            for (let j = 0; j < n; j++) {
+              const dx1 = gx1 - X1[j];
+              const dx2 = gx2 - X2[j];
+              const d2 = dx1 * dx1 + dx2 * dx2;
+              if (d2 <= 3.5) {
+                const w = Math.exp(-gamma * d2);
+                s0 += w * F0[j];
+                s1 += w * F1[j];
+              }
+            }
+            // In sklearn, when s0 == 0 and s1 == 0, argmax([0, 0]) returns 0 (teal-green)
+            preds[g] = s1 > s0 ? 1 : 0;
+          }
+          return preds;
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 4. Decision Boundary & Scatter Renderer (HTML5 Canvas)
+      // ---------------------------------------------------------
+      const canvas = document.getElementById("plotCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function renderDark2ContourCanvas(preds, cols, rows) {
+        const scale = 6;
+        const w = (cols - 1) * scale;
+        const h = (rows - 1) * scale;
+        const offCanvas = document.createElement("canvas");
+        offCanvas.width = Math.max(1, w);
+        offCanvas.height = Math.max(1, h);
+        const offCtx = offCanvas.getContext("2d");
+        const imgData = offCtx.createImageData(offCanvas.width, offCanvas.height);
+        const data = imgData.data;
+
+        const dark2Levels = [
+          [27, 158, 119],
+          [217, 95, 2],
+          [117, 112, 179],
+          [231, 41, 138],
+          [102, 166, 30],
+          [230, 171, 2],
+          [166, 118, 29],
+          [102, 102, 102]
+        ];
+
+        const alphaByte = Math.round(0.7 * 255);
+
+        for (let py = 0; py < offCanvas.height; py++) {
+          const fy = (rows - 1) - (py / scale);
+          const r0 = Math.max(0, Math.min(rows - 2, Math.floor(fy)));
+          const r1 = r0 + 1;
+          const ty = fy - r0;
+
+          for (let px = 0; px < offCanvas.width; px++) {
+            const fx = px / scale;
+            const c0 = Math.max(0, Math.min(cols - 2, Math.floor(fx)));
+            const c1 = c0 + 1;
+            const tx = fx - c0;
+
+            const z00 = preds[r0 * cols + c0];
+            const z10 = preds[r0 * cols + c1];
+            const z01 = preds[r1 * cols + c0];
+            const z11 = preds[r1 * cols + c1];
+
+            const zVal =
+              (1 - tx) * (1 - ty) * z00 +
+              tx * (1 - ty) * z10 +
+              (1 - tx) * ty * z01 +
+              tx * ty * z11;
+
+            let levelIdx = Math.floor(zVal * 8);
+            if (levelIdx < 0) levelIdx = 0;
+            if (levelIdx > 7) levelIdx = 7;
+
+            const rgb = dark2Levels[levelIdx];
+            const idx = (py * offCanvas.width + px) * 4;
+            data[idx] = rgb[0];
+            data[idx + 1] = rgb[1];
+            data[idx + 2] = rgb[2];
+            data[idx + 3] = alphaByte;
+          }
+        }
+
+        offCtx.putImageData(imgData, 0, 0);
+        return offCanvas;
+      }
+
+      function renderPlot(model, X1, X2, y, iteration, showBoundary = true) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width));
+        const height = Math.max(280, Math.floor(rect.height));
+
+        if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = "#120a3a";
+        ctx.fillRect(0, 0, width, height);
+
+        const padLeft = 52;
+        const padRight = 22;
+        const padTop = 36;
+        const padBottom = 38;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        let fullMin1 = Infinity, fullMax1 = -Infinity;
+        let fullMin2 = Infinity, fullMax2 = -Infinity;
+        for (let i = 0; i < y.length; i++) {
+          if (X1[i] < fullMin1) fullMin1 = X1[i];
+          if (X1[i] > fullMax1) fullMax1 = X1[i];
+          if (X2[i] < fullMin2) fullMin2 = X2[i];
+          if (X2[i] > fullMax2) fullMax2 = X2[i];
+        }
+        const marginX = (fullMax1 - fullMin1) * 0.055;
+        const marginY = (fullMax2 - fullMin2) * 0.055;
+        const viewMin1 = fullMin1 - marginX;
+        const viewMax1 = fullMax1 + marginX;
+        const viewMin2 = fullMin2 - marginY;
+        const viewMax2 = fullMax2 + marginY;
+
+        const toCanvasX = (val) => padLeft + ((val - viewMin1) / (viewMax1 - viewMin1)) * plotW;
+        const toCanvasY = (val) => padTop + plotH - ((val - viewMin2) / (viewMax2 - viewMin2)) * plotH;
+
+        if (showBoundary && model) {
+          let trainMin1 = Infinity, trainMax1 = -Infinity;
+          let trainMin2 = Infinity, trainMax2 = -Infinity;
+
+          for (let i = 0; i < y.length; i++) {
+            if (y[i] !== -1) {
+              if (X1[i] < trainMin1) trainMin1 = X1[i];
+              if (X1[i] > trainMax1) trainMax1 = X1[i];
+              if (X2[i] < trainMin2) trainMin2 = X2[i];
+              if (X2[i] > trainMax2) trainMax2 = X2[i];
+            }
+          }
+
+          const min1 = trainMin1 - 0.1;
+          const max1 = trainMax1 + 0.1;
+          const min2 = trainMin2 - 0.1;
+          const max2 = trainMax2 + 0.1;
+
+          const step = 0.05;
+          const xs = [];
+          const ys = [];
+          for (let x = min1; x < max1; x += step) xs.push(x);
+          for (let yv = min2; yv < max2; yv += step) ys.push(yv);
+
+          const cols = xs.length;
+          const rows = ys.length;
+
+          if (cols >= 2 && rows >= 2) {
+            const gridX1 = new Float64Array(cols * rows);
+            const gridX2 = new Float64Array(cols * rows);
+
+            let idx = 0;
+            for (let r = 0; r < rows; r++) {
+              const yVal = ys[r];
+              for (let c = 0; c < cols; c++) {
+                gridX1[idx] = xs[c];
+                gridX2[idx] = yVal;
+                idx++;
+              }
+            }
+
+            const preds = model.predictGrid(gridX1, gridX2);
+            const contourImg = renderDark2ContourCanvas(preds, cols, rows);
+
+            const boxLeft = toCanvasX(xs[0]);
+            const boxRight = toCanvasX(xs[cols - 1]);
+            const boxTop = toCanvasY(ys[rows - 1]);
+            const boxBottom = toCanvasY(ys[0]);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(padLeft, padTop, plotW, plotH);
+            ctx.clip();
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(
+              contourImg,
+              boxLeft,
+              boxTop,
+              Math.max(1, boxRight - boxLeft),
+              Math.max(1, boxBottom - boxTop)
+            );
+            ctx.restore();
+          }
+        }
+
+        ctx.font = "11px Inter, sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const startTickX = Math.ceil(viewMin1 / 0.25) * 0.25;
+        for (let val = startTickX; val <= viewMax1 + 1e-6; val += 0.25) {
+          const cleanVal = Math.abs(val) < 1e-9 ? 0 : val;
+          const cx = toCanvasX(cleanVal);
+          if (cx >= padLeft && cx <= padLeft + plotW) {
+            ctx.beginPath();
+            ctx.moveTo(cx, padTop + plotH);
+            ctx.lineTo(cx, padTop + plotH + 4);
+            ctx.stroke();
+            ctx.fillText(cleanVal.toFixed(2), cx, padTop + plotH + 7);
+          }
+        }
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const startTickY = Math.ceil(viewMin2 / 0.5) * 0.5;
+        for (let val = startTickY; val <= viewMax2 + 1e-6; val += 0.5) {
+          const cleanVal = Math.abs(val) < 1e-9 ? 0 : val;
+          const cy = toCanvasY(cleanVal);
+          if (cy >= padTop && cy <= padTop + plotH) {
+            ctx.beginPath();
+            ctx.moveTo(padLeft - 4, cy);
+            ctx.lineTo(padLeft, cy);
+            ctx.stroke();
+            ctx.fillText(cleanVal.toFixed(1), padLeft - 7, cy);
+          }
+        }
+
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft, padTop, plotW, plotH);
+
+        const radius = width < 520 ? 2.5 : 3.1;
+
+        ctx.fillStyle = "#ffd166";
+        for (let i = 0; i < y.length; i++) {
+          if (y[i] === -1) {
+            ctx.beginPath();
+            ctx.arc(toCanvasX(X1[i]), toCanvasY(X2[i]), radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = "#ff4d6d";
+        for (let i = 0; i < y.length; i++) {
+          if (y[i] === 0) {
+            ctx.beginPath();
+            ctx.arc(toCanvasX(X1[i]), toCanvasY(X2[i]), radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = "#4da3ff";
+        for (let i = 0; i < y.length; i++) {
+          if (y[i] === 1) {
+            ctx.beginPath();
+            ctx.arc(toCanvasX(X1[i]), toCanvasY(X2[i]), radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Highlight the points pseudo-labeled in the latest iteration
+        if (lastLabeled.length) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.4;
+          for (const i of lastLabeled) {
+            ctx.beginPath();
+            ctx.arc(toCanvasX(X1[i]), toCanvasY(X2[i]), radius + 2.2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "500 13px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const titleText = showBoundary
+          ? `Iteration ${iteration}`
+          : `Iteration 0 (Click Run SSL to start)`;
+        ctx.fillText(titleText, padLeft + plotW / 2, padTop / 2 + 2);
+
+        ctx.restore();
+      }
+
+      // ---------------------------------------------------------
+      // 5. UI State & Interactive Pipeline Execution
+      // ---------------------------------------------------------
+      const sidebar = document.getElementById("sidebar");
+      const mobileToggleBtn = document.getElementById("mobileToggleBtn");
+      const logoFileInput = document.getElementById("logoFileInput");
+      const defaultLogoSvg = document.getElementById("defaultLogoSvg");
+      const customLogoImg = document.getElementById("customLogoImg");
+      const datasetSelect = document.getElementById("datasetSelect");
+      const sidebarDatasetInfo = document.getElementById("sidebarDatasetInfo");
+
+      const runModeRadios = document.querySelectorAll('input[name="runMode"]');
+      const maxIterContainer = document.getElementById("maxIterContainer");
+      const maxIterSlider = document.getElementById("maxIterSlider");
+      const maxIterValue = document.getElementById("maxIterValue");
+      const kBestSlider = document.getElementById("kBestSlider");
+      const kBestValue = document.getElementById("kBestValue");
+      const noiseSlider = document.getElementById("noiseSlider");
+      const noiseValue = document.getElementById("noiseValue");
+
+      const runBtn = document.getElementById("runBtn");
+      const runBtnText = document.getElementById("runBtnText");
+      const stopBtn = document.getElementById("stopBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const progressBar = document.getElementById("progressBar");
+      const labeledCountText = document.getElementById("labeledCountText");
+      const totalCountText = document.getElementById("totalCountText");
+      const unlabeledCountText = document.getElementById("unlabeledCountText");
+      const alertBanner = document.getElementById("alertBanner");
+      const alertMessage = document.getElementById("alertMessage");
+      const alertIcon = document.getElementById("alertIcon");
+
+      let currentData = null;
+      let isRunning = false;
+      let stopRequested = false;
+      let lastModel = null;
+      let lastIteration = 0;
+      let hasBoundary = false;
+      let lastLabeled = [];
+
+      function getSelectedMode() {
+        for (const r of runModeRadios) {
+          if (r.checked) return r.value;
+        }
+        return "Fixed Iterations";
+      }
+
+      function showAlert(type, text) {
+        alertBanner.classList.remove("hidden", "st-alert-success", "st-alert-warning", "st-alert-info");
+        if (type === "success") {
+          alertBanner.classList.add("st-alert-success");
+          alertIcon.innerHTML = `<svg class="w-4 h-4 text-emerald-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`;
+        } else if (type === "warning") {
+          alertBanner.classList.add("st-alert-warning");
+          alertIcon.innerHTML = `<svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+        } else {
+          alertBanner.classList.add("st-alert-info");
+          alertIcon.innerHTML = "";
+        }
+        alertMessage.textContent = text;
+      }
+
+      function hideAlert() {
+        alertBanner.classList.add("hidden");
+      }
+
+      function updateMetricsUI(labeled, total) {
+        const unlabeled = total - labeled;
+        labeledCountText.textContent = labeled;
+        totalCountText.textContent = total;
+        unlabeledCountText.textContent = unlabeled;
+        progressBar.style.width = `${((labeled / total) * 100).toFixed(2)}%`;
+      }
+
+      function setControlsDisabled(disabled) {
+        runBtn.disabled = disabled;
+        resetBtn.disabled = disabled;
+        noiseSlider.disabled = disabled;
+        datasetSelect.disabled = disabled;
+        stopBtn.disabled = !disabled;
+        runBtnText.textContent = disabled ? "Running SSL..." : "Run SSL";
+      }
+
+      function initializeDatasetPreview() {
+        const noise = parseFloat(noiseSlider.value);
+        const datasetType = datasetSelect.value;
+        const infoNames = {
+          moons: "make_moons",
+          circle: "make_circles",
+          nonlinear: "nonlinear_xor"
+        };
+        sidebarDatasetInfo.textContent = infoNames[datasetType] || datasetType;
+        currentData = loadData(noise, datasetType);
+        lastModel = null;
+        lastIteration = 0;
+        hasBoundary = false;
+        lastLabeled = [];
+        hideAlert();
+        updateMetricsUI(100, currentData.total);
+        renderPlot(null, currentData.X1, currentData.X2, currentData.y, 0, false);
+      }
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function runSSLPipeline() {
+        if (isRunning) return;
+        isRunning = true;
+        stopRequested = false;
+        setControlsDisabled(true);
+        hideAlert();
+
+        const mode = getSelectedMode();
+        const maxIter = parseInt(maxIterSlider.value, 10);
+        const kBest = parseInt(kBestSlider.value, 10);
+        const noise = parseFloat(noiseSlider.value);
+        const datasetType = datasetSelect.value;
+
+        currentData = loadData(noise, datasetType);
+        const { X1, X2, y, total } = currentData;
+        lastLabeled = [];
+
+        let iterations = 0;
+
+        while (true) {
+          if (stopRequested) {
+            showAlert("warning", `Stopped at Iteration ${iterations}.`);
+            break;
+          }
+
+          const clf = new LabelPropagationModel(20.0, 200, 1e-4);
+          clf.fit(X1, X2, y);
+
+          let unlabeled = 0;
+          for (let i = 0; i < total; i++) {
+            if (y[i] === -1) unlabeled++;
+          }
+          const labeled = total - unlabeled;
+
+          updateMetricsUI(labeled, total);
+
+          lastModel = clf;
+          lastIteration = iterations;
+          hasBoundary = true;
+          renderPlot(clf, X1, X2, y, iterations, true);
+
+          if (unlabeled === 0) {
+            showAlert("success", "All data labeled! Training completed!");
+            break;
+          }
+
+          if (mode === "Fixed Iterations" && iterations >= maxIter) {
+            showAlert("warning", "Max iterations reached — Training completed!");
+            break;
+          }
+
+          const indexU = [];
+          for (let i = 0; i < total; i++) {
+            if (y[i] === -1) indexU.push(i);
+          }
+
+          const { preds, scores } = clf.predictUnlabeled(indexU);
+
+          const order = new Array(indexU.length);
+          for (let i = 0; i < indexU.length; i++) order[i] = i;
+          order.sort((a, b) => scores[a] - scores[b]);
+
+          const kLocal = Math.min(kBest, indexU.length);
+          const start = indexU.length - kLocal;
+          lastLabeled = [];
+          for (let j = start; j < indexU.length; j++) {
+            const localPos = order[j];
+            const globalIdx = indexU[localPos];
+            y[globalIdx] = preds[localPos];
+            lastLabeled.push(globalIdx);
+          }
+
+          iterations += 1;
+          await sleep(200);
+        }
+
+        isRunning = false;
+        setControlsDisabled(false);
+      }
+
+      // Event Listeners
+      mobileToggleBtn.addEventListener("click", () => {
+        sidebar.classList.toggle("hidden");
+      });
+
+      runModeRadios.forEach((radio) => {
+        radio.addEventListener("change", () => {
+          const isFixed = getSelectedMode() === "Fixed Iterations";
+          maxIterContainer.style.opacity = isFixed ? "1" : "0.45";
+          maxIterSlider.disabled = !isFixed;
+        });
+      });
+
+      maxIterSlider.addEventListener("input", () => {
+        maxIterValue.textContent = maxIterSlider.value;
+      });
+
+      kBestSlider.addEventListener("input", () => {
+        kBestValue.textContent = kBestSlider.value;
+      });
+
+      noiseSlider.addEventListener("input", () => {
+        noiseValue.textContent = parseFloat(noiseSlider.value).toFixed(2);
+        if (!isRunning) {
+          initializeDatasetPreview();
+        }
+      });
+
+      datasetSelect.addEventListener("change", () => {
+        if (!isRunning) {
+          initializeDatasetPreview();
+        }
+      });
+
+      runBtn.addEventListener("click", () => {
+        runSSLPipeline();
+      });
+
+      stopBtn.addEventListener("click", () => {
+        stopRequested = true;
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (!isRunning) {
+          initializeDatasetPreview();
+        }
+      });
+
+      logoFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          customLogoImg.src = ev.target.result;
+          customLogoImg.classList.remove("hidden");
+          defaultLogoSvg.classList.add("hidden");
+        };
+        reader.readAsDataURL(file);
+      });
+
+      window.addEventListener("resize", () => {
+        if (currentData) {
+          renderPlot(lastModel, currentData.X1, currentData.X2, currentData.y, lastIteration, hasBoundary);
+        }
+      });
+
+      window.addEventListener("load", () => {
+        initializeDatasetPreview();
+      });
+    })();
+  </script>
+</body>
+</html>

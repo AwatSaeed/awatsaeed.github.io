@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ai-engineering-enterprise-platform/ — Unified Interactive Tree + Production AI Repos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .bg-cyber-grid {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    .flow-node {
+      position: relative;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(9, 13, 24, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 0.75rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .flow-node:hover {
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.16), inset 0 0 12px rgba(56, 189, 248, 0.06);
+    }
+
+    .glow-cyan {
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.12);
+    }
+
+    .glow-purple {
+      border-color: rgba(168, 85, 247, 0.45);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.12);
+    }
+
+    .glow-emerald {
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.12);
+    }
+
+    .glow-amber {
+      border-color: rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.12);
+    }
+
+    .glow-rose {
+      border-color: rgba(244, 63, 94, 0.45);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.12);
+    }
+
+    .connector-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+      overflow: visible;
+    }
+
+    .connector-line {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.26);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.22rem 0.55rem;
+      border-radius: 0.45rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tree-row:hover {
+      background-color: rgba(56, 189, 248, 0.11);
+    }
+
+    .tree-row.match-highlight {
+      background-color: rgba(34, 211, 238, 0.18);
+      outline: 1px solid rgba(34, 211, 238, 0.45);
+    }
+
+    .tree-comment {
+      color: #64748b;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .repo-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 0.5rem;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-family: 'JetBrains Mono', monospace;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .repo-chip:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(30, 41, 59, 0.75);
+    }
+
+    .repo-chip.match-highlight {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(34, 211, 238, 0.55);
+    }
+
+    @media (max-width: 768px) {
+      .tree-row {
+        flex-direction: column;
+        gap: 0.1rem;
+      }
+      .tree-comment {
+        white-space: normal;
+        padding-left: 1.25rem;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-cyber-grid min-h-screen flex flex-col">
+  <!-- Top Header & Controls -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-[#060913]/90 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col gap-3">
+        <!-- Title Block -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] animate-pulse"></span>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white font-mono">
+                ai-engineering-enterprise-platform/
+              </h1>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Single unified tree integrated with all 25 free production AI tool repositories from <span class="font-mono text-cyan-300">file1.jpg</span> across Orchestration, Evaluation, Security, Deployment, Observability &amp; Governance.
+            </p>
+          </div>
+          <div class="text-xs font-mono text-cyan-300 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-cyan-500/30 self-start sm:self-auto">
+            1 Single Tree • 25 Production AI Repos Added
+          </div>
+        </div>
+
+        <!-- Animation, Expand/Collapse & Filter Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-800/70 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-toggle-anim" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 border border-slate-700 font-medium transition">
+              <span id="anim-icon">⏸</span>
+              <span id="anim-label">Pause Spots</span>
+            </button>
+
+            <button id="btn-highlight-flow" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700 font-medium transition">
+              <span>✦</span>
+              <span id="highlight-label">Boost Spot Glow</span>
+            </button>
+
+            <button id="btn-toggle-repos" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900/70 text-purple-200 border border-purple-500/40 font-medium transition">
+              <span>⚡</span>
+              <span id="repos-label">Hide Tool Repos</span>
+            </button>
+
+            <button id="btn-expand-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/70 text-cyan-200 border border-cyan-500/40 font-medium transition">
+              <span>⊞</span>
+              <span>Expand All</span>
+            </button>
+
+            <button id="btn-collapse-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700 font-medium transition">
+              <span>⊟</span>
+              <span>Collapse Branches</span>
+            </button>
+
+            <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800">
+              <label for="speed-range" class="text-slate-400 font-medium whitespace-nowrap">Spot Speed:</label>
+              <input id="speed-range" type="range" min="0.25" max="3" step="0.25" value="1" class="w-24 accent-cyan-400 cursor-pointer" />
+              <span id="speed-value" class="font-mono text-cyan-300 w-9 text-right">1.0x</span>
+            </div>
+          </div>
+
+          <!-- Search Filter -->
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input
+              id="tree-search"
+              type="text"
+              placeholder="Filter files, folders, tools..."
+              class="w-full sm:w-64 px-3 py-1.5 rounded-lg bg-slate-900/95 border border-slate-700/90 text-xs font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+            <button id="btn-clear-search" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs font-mono">
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Single Unified Flowchart / Directory Tree Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <section id="unified-section" class="rounded-2xl bg-slate-950/75 border border-slate-800/90 p-4 sm:p-6 lg:p-8 shadow-2xl">
+      <div id="unified-canvas" class="relative select-none">
+        <svg id="unified-svg" class="connector-svg"></svg>
+
+        <!-- Root Header Node -->
+        <div class="mb-7">
+          <div id="node-root" data-node-id="node-root" class="flow-node glow-cyan px-5 py-3.5 inline-flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 w-full">
+            <div class="flex items-center gap-2.5">
+              <span class="h-3 w-3 rounded-full bg-cyan-400 shadow-[0_0_12px_#22d3ee]"></span>
+              <span class="font-mono text-sm sm:text-base font-bold text-cyan-300">ai-engineering-enterprise-platform/</span>
+            </div>
+            <span class="text-xs text-slate-400 sm:ml-auto font-mono">Unified Tree + Production AI Tool Ecosystem (file1.jpg)</span>
+          </div>
+        </div>
+
+        <!-- Unified Vertical Spine Tree -->
+        <div id="tree-spine" class="pl-6 sm:pl-12 space-y-5">
+          <!-- Rendered dynamically from exact hierarchical specification + file1.jpg tool repos -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Node Detail Inspector Drawer -->
+  <aside id="node-inspector" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[27rem] z-40 hidden rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-cyan-400/40 shadow-[0_0_40px_rgba(0,0,0,0.75)] p-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <span id="inspector-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+          PATH &amp; TOOL INSPECTOR
+        </span>
+        <h3 id="inspector-title" class="text-sm font-bold text-white font-mono mt-1.5 leading-snug break-all"></h3>
+      </div>
+      <button id="inspector-close" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition" aria-label="Close inspector">
+        ✕
+      </button>
+    </div>
+    <p id="inspector-desc" class="text-xs text-slate-300 mt-2.5 leading-relaxed"></p>
+    <div class="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+      <span id="inspector-path" class="truncate max-w-[17rem]"></span>
+      <span class="text-cyan-400">file1.jpg Integrated</span>
+    </div>
+  </aside>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-900">
+    Interactive SVG Real-Time Spot Tree • ai-engineering-enterprise-platform/ + 25 Production AI Repos from file1.jpg
+  </footer>
+
+  <script>
+    const REPOS_BY_DOMAIN = {
+      orchestration: [
+        { name: 'LangGraph', pillar: 'Orchestration', desc: 'Builds stateful agent workflows.' },
+        { name: 'CrewAI', pillar: 'Orchestration', desc: 'Coordinates collaborative AI agents.' },
+        { name: 'Pydantic AI', pillar: 'Orchestration', desc: 'Builds type-safe AI agents.' },
+        { name: 'Google ADK', pillar: 'Orchestration', desc: 'Develops and orchestrates AI agents.' },
+        { name: 'LlamaIndex', pillar: 'Orchestration', desc: 'Connects AI with enterprise data.' }
+      ],
+      evaluation: [
+        { name: 'DeepEval', pillar: 'Evaluation', desc: 'Unit tests for LLM applications.' },
+        { name: 'Promptfoo', pillar: 'Evaluation', desc: 'Tests prompts, models and agents.' },
+        { name: 'Ragas', pillar: 'Evaluation', desc: 'Evaluates RAG and agent quality.' },
+        { name: 'Giskard', pillar: 'Evaluation', desc: 'Tests AI for failures and vulnerabilities.' },
+        { name: 'Inspect AI', pillar: 'Evaluation', desc: 'Runs structured AI evaluations.' }
+      ],
+      security: [
+        { name: 'NeMo Guardrails', pillar: 'Security', desc: 'Enforces conversational AI guardrails' },
+        { name: 'Guardrails AI', pillar: 'Security', desc: 'Validates AI inputs and outputs.' },
+        { name: 'Garak', pillar: 'Security', desc: 'Scans LLMs for vulnerabilities.' },
+        { name: 'PyRIT', pillar: 'Security', desc: 'Automates AI red-team testing.' },
+        { name: 'Presidio', pillar: 'Security', desc: 'Detects and anonymises personal data.' }
+      ],
+      deployment: [
+        { name: 'vLLM', pillar: 'Deployment', desc: 'Serves LLMs with high throughput.' },
+        { name: 'Ray', pillar: 'Deployment', desc: 'Scales distributed AI workloads.' },
+        { name: 'BentoML', pillar: 'Deployment', desc: 'Packages and serves AI models.' },
+        { name: 'KServe', pillar: 'Deployment', desc: 'Deploys models on Kubernetes.' },
+        { name: 'Triton', pillar: 'Deployment', desc: 'Serves models across AI frameworks.' }
+      ],
+      observability: [
+        { name: 'Langfuse', pillar: 'Observability', desc: 'Traces LLM calls and agent execution.' },
+        { name: 'Phoenix', pillar: 'Observability', desc: 'Observes and evaluates AI applications.' },
+        { name: 'MLFlow', pillar: 'Observability', desc: 'Tracks experiments and model versions.' },
+        { name: 'Evidently', pillar: 'Observability', desc: 'Detects drift and quality degradation.' },
+        { name: 'OpenTelemetry', pillar: 'Observability', desc: 'Collects logs, metrics and traces.' }
+      ],
+      governance: [
+        { name: 'Open Policy Agent', pillar: 'Governance', desc: 'Enforces policy as code.' },
+        { name: 'Fairlearn', pillar: 'Governance', desc: 'Measures and mitigates model bias.' },
+        { name: 'AIF360', pillar: 'Governance', desc: 'Assesses algorithmic fairness.' },
+        { name: 'Responsible AI Toolbox', pillar: 'Governance', desc: 'Investigates model behaviour and risks.' },
+        { name: 'Model Card Toolkit', pillar: 'Governance', desc: 'Documents model limitations and performance.' }
+      ]
+    };
+
+    const TREE_BRANCHES = [
+      {
+        id: 'branch-configs',
+        name: 'configs/',
+        comment: '',
+        accent: 'cyan',
+        colorHex: '#22d3ee',
+        items: [
+          { prefix: '├──', name: 'models.yaml', comment: '# ML, DL, LLM and foundation model configurations' },
+          { prefix: '├──', name: 'providers.yaml', comment: '# OpenAI, Anthropic, Gemini, AWS Bedrock, etc.' },
+          { prefix: '├──', name: 'prompts/', comment: '# Version-controlled prompt templates' },
+          { prefix: '├──', name: 'routing.yaml', comment: '# Model selection, provider routing and fallbacks' },
+          { prefix: '├──', name: 'rag.yaml', comment: '# Chunking, embeddings, retrieval and reranking' },
+          { prefix: '├──', name: 'agents.yaml', comment: '# Agent behaviour, tools and workflow configurations' },
+          { prefix: '├──', name: 'guardrails.yaml', comment: '# AI security, input/output validation and safety' },
+          { prefix: '├──', name: 'permissions.yaml', comment: '# Tool permissions and access control' },
+          { prefix: '├──', name: 'evaluation.yaml', comment: '# Evaluation datasets, metrics and thresholds' },
+          { prefix: '├──', name: 'observability.yaml', comment: '# Logging, tracing and monitoring configurations' },
+          { prefix: '├──', name: 'deployment.yaml', comment: '# Deployment, scaling and infrastructure settings' },
+          { prefix: '└──', name: 'enterprise_policies.yaml', comment: '# Governance, compliance and data protection' }
+        ]
+      },
+      {
+        id: 'branch-data',
+        name: 'data/',
+        comment: '',
+        accent: 'purple',
+        colorHex: '#c084fc',
+        items: [
+          { prefix: '├──', name: 'raw/', comment: '# Original structured and unstructured data' },
+          { prefix: '├──', name: 'processed/', comment: '# Cleaned and transformed datasets' },
+          { prefix: '├──', name: 'labelled/', comment: '# Human-labelled and validated datasets' },
+          { prefix: '├──', name: 'unlabelled/', comment: '# Unlabelled data for SSL and Self-SL' },
+          { prefix: '├──', name: 'embeddings/', comment: '# Generated vector representations' },
+          { prefix: '├──', name: 'evaluation/', comment: '# Golden datasets and benchmark data' },
+          { prefix: '└──', name: 'red_teaming/', comment: '# Adversarial prompts and security test cases' }
+        ]
+      },
+      {
+        id: 'branch-src',
+        name: 'src/aiplatform/',
+        comment: '',
+        accent: 'cyan',
+        colorHex: '#22d3ee',
+        subgroups: [
+          {
+            id: 'sg-core',
+            prefix: '├──',
+            name: 'core/',
+            comment: '# Shared types, configuration and exceptions',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            items: [
+              { prefix: '├──', name: 'config.py', comment: '' },
+              { prefix: '├──', name: 'exceptions.py', comment: '' },
+              { prefix: '├──', name: 'interfaces.py', comment: '' },
+              { prefix: '└──', name: 'schemas.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-learning',
+            prefix: '├──',
+            name: 'learning/',
+            comment: '# Machine Learning and Deep Learning',
+            accent: 'purple',
+            colorHex: '#c084fc',
+            items: [
+              { prefix: '├──', name: 'statistical/', comment: '# Statistical models and analysis' },
+              { prefix: '├──', name: 'classical_ml/', comment: '# Classification, regression and clustering' },
+              { prefix: '├──', name: 'deep_learning/', comment: '# ANN, CNN, RNN, LSTM, GRU and Transformers' },
+              { prefix: '├──', name: 'active_learning/', comment: '# Query strategies and uncertainty sampling' },
+              { prefix: '├──', name: 'semi_supervised/', comment: '# Pseudo-labelling and consistency learning' },
+              { prefix: '├──', name: 'self_supervised/', comment: '# Contrastive learning and representation learning' },
+              { prefix: '├──', name: 'weak_supervision/', comment: '# Learning from noisy and incomplete labels' },
+              { prefix: '└──', name: 'transfer_learning/', comment: '# Pretrained models and domain adaptation' }
+            ]
+          },
+          {
+            id: 'sg-llm',
+            prefix: '├──',
+            name: 'llm/',
+            comment: '# Generative AI and Foundation Models',
+            accent: 'purple',
+            colorHex: '#c084fc',
+            items: [
+              { prefix: '├──', name: 'providers/', comment: '# Model provider integrations' },
+              { prefix: '├──', name: 'inference.py', comment: '# Model inference and generation' },
+              { prefix: '├──', name: 'tokenizer.py', comment: '# Tokenisation and token management' },
+              { prefix: '├──', name: 'fine_tuning.py', comment: '# Fine-tuning and adaptation' },
+              { prefix: '├──', name: 'lora.py', comment: '# LoRA and PEFT' },
+              { prefix: '├──', name: 'quantization.py', comment: '# Model quantisation' },
+              { prefix: '├──', name: 'structured_output.py', comment: '# Structured generation and JSON schemas' },
+              { prefix: '├──', name: 'tool_registry.py', comment: '# Function and tool registration' },
+              { prefix: '└──', name: 'multimodal/', comment: '# Vision, audio, video and document models' }
+            ]
+          },
+          {
+            id: 'sg-context',
+            prefix: '├──',
+            name: 'context/',
+            comment: '# Prompt and Context Engineering',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            items: [
+              { prefix: '├──', name: 'system_prompts.py', comment: '' },
+              { prefix: '├──', name: 'few_shot.py', comment: '' },
+              { prefix: '├──', name: 'context_builder.py', comment: '' },
+              { prefix: '├──', name: 'dynamic_context.py', comment: '' },
+              { prefix: '└──', name: 'context_compression.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-rag',
+            prefix: '├──',
+            name: 'rag/',
+            comment: '# Retrieval-Augmented Generation',
+            accent: 'emerald',
+            colorHex: '#34d399',
+            items: [
+              { prefix: '├──', name: 'ingestion/', comment: '# Document processing, OCR and parsing' },
+              { prefix: '├──', name: 'chunking/', comment: '# Document and semantic chunking' },
+              { prefix: '├──', name: 'embeddings/', comment: '# Embedding models and vector generation' },
+              { prefix: '├──', name: 'vectorstores/', comment: '# Vector database integrations' },
+              { prefix: '├──', name: 'retrieval/', comment: '# Semantic, keyword and hybrid search' },
+              { prefix: '├──', name: 'reranking/', comment: '# Retrieval reranking' },
+              { prefix: '├──', name: 'generation/', comment: '# Context-grounded response generation' },
+              { prefix: '└──', name: 'advanced/', comment: '# Graph RAG, Self-RAG, Corrective RAG and Agentic RAG' }
+            ]
+          },
+          {
+            id: 'sg-agents',
+            prefix: '├──',
+            name: 'agents/',
+            comment: '# AI Agent Engineering',
+            accent: 'purple',
+            colorHex: '#c084fc',
+            repoGroup: 'orchestration',
+            items: [
+              { prefix: '├──', name: 'reasoning/', comment: '# ReAct, planning and reflection' },
+              { prefix: '├──', name: 'memory/', comment: '# Short-term and long-term agent memory' },
+              { prefix: '├──', name: 'tools/', comment: '# Browser, search, SQL, API and code tools' },
+              { prefix: '├──', name: 'execution.py', comment: '# Agent execution engine' },
+              { prefix: '└──', name: 'agent.py', comment: '# Main agent interface' }
+            ]
+          },
+          {
+            id: 'sg-mcp',
+            prefix: '├──',
+            name: 'mcp/',
+            comment: '# Model Context Protocol',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            items: [
+              { prefix: '├──', name: 'client.py', comment: '' },
+              { prefix: '├──', name: 'server.py', comment: '' },
+              { prefix: '├──', name: 'resources.py', comment: '' },
+              { prefix: '├──', name: 'prompts.py', comment: '' },
+              { prefix: '└──', name: 'security.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-orchestration',
+            prefix: '├──',
+            name: 'orchestration/',
+            comment: '# Agent and Workflow Orchestration',
+            accent: 'purple',
+            colorHex: '#c084fc',
+            repoGroup: 'orchestration',
+            items: [
+              { prefix: '├──', name: 'state/', comment: '# Workflow state and checkpoints' },
+              { prefix: '├──', name: 'workflows/', comment: '# Sequential, parallel and conditional workflows' },
+              { prefix: '├──', name: 'routing/', comment: '# Agent and tool selection' },
+              { prefix: '├──', name: 'multi_agent/', comment: '# Multi-agent collaboration' },
+              { prefix: '└──', name: 'execution.py', comment: '# Workflow execution engine' }
+            ]
+          },
+          {
+            id: 'sg-routing',
+            prefix: '├──',
+            name: 'routing/',
+            comment: '# Unified Model and Provider Routing',
+            accent: 'amber',
+            colorHex: '#fbbf24',
+            items: [
+              { prefix: '├──', name: 'model_router.py', comment: '' },
+              { prefix: '├──', name: 'provider_router.py', comment: '' },
+              { prefix: '├──', name: 'capability_router.py', comment: '' },
+              { prefix: '└──', name: 'fallback_router.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-security',
+            prefix: '├──',
+            name: 'security/',
+            comment: '# AI Security and Guardrails',
+            accent: 'rose',
+            colorHex: '#f43f5e',
+            repoGroup: 'security',
+            items: [
+              { prefix: '├──', name: 'threat_defense/', comment: '# Prompt injection, jailbreak and data leakage' },
+              { prefix: '├──', name: 'privacy/', comment: '# PII detection, masking and redaction' },
+              { prefix: '├──', name: 'guardrails/', comment: '# Input and output validation' },
+              { prefix: '├──', name: 'access_control/', comment: '# RBAC and least-privilege permissions' },
+              { prefix: '├──', name: 'secrets.py', comment: '# Secrets management' },
+              { prefix: '├──', name: 'sandboxing.py', comment: '# Isolated agent and code execution' },
+              { prefix: '└──', name: 'red_teaming.py', comment: '# AI security testing' }
+            ]
+          },
+          {
+            id: 'sg-evaluation',
+            prefix: '├──',
+            name: 'evaluation/',
+            comment: '# AI Evaluation Engineering',
+            accent: 'emerald',
+            colorHex: '#34d399',
+            repoGroup: 'evaluation',
+            items: [
+              { prefix: '├──', name: 'model_eval.py', comment: '# ML and DL evaluation' },
+              { prefix: '├──', name: 'llm_eval.py', comment: '# LLM evaluation' },
+              { prefix: '├──', name: 'rag_eval.py', comment: '# Retrieval and generation evaluation' },
+              { prefix: '├──', name: 'agent_eval.py', comment: '# Agent task and tool evaluation' },
+              { prefix: '├──', name: 'metrics.py', comment: '# Accuracy, relevance and groundedness' },
+              { prefix: '├──', name: 'regression.py', comment: '# Evaluation regression testing' },
+              { prefix: '└──', name: 'human_eval.py', comment: '# Human evaluation' }
+            ]
+          },
+          {
+            id: 'sg-observability',
+            prefix: '├──',
+            name: 'observability/',
+            comment: '# AI Observability and Monitoring',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            repoGroup: 'observability',
+            items: [
+              { prefix: '├──', name: 'logging.py', comment: '' },
+              { prefix: '├──', name: 'metrics.py', comment: '' },
+              { prefix: '├──', name: 'tracing.py', comment: '' },
+              { prefix: '├──', name: 'llm_monitoring.py', comment: '' },
+              { prefix: '├──', name: 'agent_monitoring.py', comment: '' },
+              { prefix: '└──', name: 'cost_monitoring.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-infrastructure',
+            prefix: '├──',
+            name: 'infrastructure/',
+            comment: '# Cross-cutting Infrastructure',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            repoGroup: 'deployment',
+            items: [
+              { prefix: '├──', name: 'caching/', comment: '# Redis and semantic caching' },
+              { prefix: '├──', name: 'resilience/', comment: '# Retries, fallbacks and circuit breakers' },
+              { prefix: '├──', name: 'cost/', comment: '# Token tracking, budgets and cost attribution' },
+              { prefix: '├──', name: 'events/', comment: '# Event brokers and message queues' },
+              { prefix: '└──', name: 'hitl/', comment: '# Human approval and review workflows' }
+            ]
+          },
+          {
+            id: 'sg-cloud',
+            prefix: '├──',
+            name: 'cloud/',
+            comment: '# Cloud AI Engineering',
+            accent: 'amber',
+            colorHex: '#fbbf24',
+            items: [
+              { prefix: '├──', name: 'aws/', comment: '', children: ['bedrock.py', 'sagemaker.py', 'ecs_eks.py', 'lambda.py', 'cloudwatch.py'] },
+              { prefix: '├──', name: 'gcp/', comment: '', children: ['vertex_ai.py', 'gemini.py', 'cloud_run.py', 'gke.py', 'bigquery.py'] },
+              { prefix: '├──', name: 'azure/', comment: '', children: ['azure_ai.py', 'azure_openai.py', 'aks.py', 'azure_monitor.py'] },
+              { prefix: '└──', name: 'abstraction/', comment: '', children: ['cloud_router.py', 'resource_manager.py'] }
+            ]
+          },
+          {
+            id: 'sg-governance',
+            prefix: '├──',
+            name: 'governance/',
+            comment: '# Enterprise AI Governance',
+            accent: 'emerald',
+            colorHex: '#34d399',
+            repoGroup: 'governance',
+            items: [
+              { prefix: '├──', name: 'compliance.py', comment: '' },
+              { prefix: '├──', name: 'policy_enforcement.py', comment: '' },
+              { prefix: '├──', name: 'data_governance.py', comment: '' },
+              { prefix: '├──', name: 'data_sovereignty.py', comment: '' },
+              { prefix: '└──', name: 'roi_modeling.py', comment: '' }
+            ]
+          },
+          {
+            id: 'sg-enterprise',
+            prefix: '├──',
+            name: 'enterprise/',
+            comment: '# Enterprise AI Integration',
+            accent: 'amber',
+            colorHex: '#fbbf24',
+            items: [
+              { prefix: '├──', name: 'architectures/', comment: '', children: ['microservices.py', 'event_driven.py', 'multitenancy.py'] },
+              { prefix: '├──', name: 'integrations/', comment: '', children: ['erp.py', 'crm.py', 'legacy_systems.py'] },
+              { prefix: '├──', name: 'deployment/', comment: '', children: ['hybrid.py', 'on_premise.py'] },
+              { prefix: '└──', name: 'reliability/', comment: '', children: ['high_availability.py', 'load_balancing.py', 'disaster_recovery.py'] }
+            ]
+          },
+          {
+            id: 'sg-api',
+            prefix: '└──',
+            name: 'api/',
+            comment: '# Application Interfaces',
+            accent: 'cyan',
+            colorHex: '#22d3ee',
+            items: [
+              { prefix: '├──', name: 'gateway.py', comment: '' },
+              { prefix: '├──', name: 'routes/', comment: '' },
+              { prefix: '├──', name: 'middleware/', comment: '' },
+              { prefix: '└──', name: 'authentication.py', comment: '' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'branch-apps',
+        name: 'apps/',
+        comment: '# Deployable Applications',
+        accent: 'purple',
+        colorHex: '#c084fc',
+        repoGroup: 'deployment',
+        items: [
+          { prefix: '├──', name: 'api_gateway/', comment: '' },
+          { prefix: '├──', name: 'rag_service/', comment: '' },
+          { prefix: '├──', name: 'agent_service/', comment: '' },
+          { prefix: '├──', name: 'ml_service/', comment: '' },
+          { prefix: '└──', name: 'background_worker/', comment: '' }
+        ]
+      },
+      {
+        id: 'branch-evals',
+        name: 'evals/',
+        comment: '# Evaluation Datasets and Pipelines',
+        accent: 'emerald',
+        colorHex: '#34d399',
+        repoGroup: 'evaluation',
+        items: [
+          { prefix: '├──', name: 'golden_datasets/', comment: '' },
+          { prefix: '├──', name: 'benchmarks/', comment: '' },
+          { prefix: '├──', name: 'pipelines/', comment: '' },
+          { prefix: '└──', name: 'red_teaming/', comment: '' }
+        ]
+      },
+      {
+        id: 'branch-ops',
+        name: 'ops/',
+        comment: '# MLOps, LLMOps and AgentOps',
+        accent: 'amber',
+        colorHex: '#fbbf24',
+        repoGroup: 'observability',
+        items: [
+          { prefix: '├──', name: 'versioning/', comment: '', children: ['model_versioning.py', 'prompt_versioning.py', 'dataset_versioning.py', 'experiment_tracking.py'] },
+          { prefix: '├──', name: 'deployment/', comment: '', children: ['canary.py', 'rollbacks.py', 'autoscaling.py'] },
+          { prefix: '└──', name: 'ci/', comment: '', children: ['test_pipeline.py', 'evaluation_gates.py'] }
+        ]
+      },
+      {
+        id: 'branch-infra',
+        name: 'infra/',
+        comment: '# Infrastructure as Code',
+        accent: 'cyan',
+        colorHex: '#22d3ee',
+        repoGroup: 'deployment',
+        items: [
+          { prefix: '├──', name: 'docker/', comment: '' },
+          { prefix: '├──', name: 'kubernetes/', comment: '' },
+          { prefix: '├──', name: 'terraform/', comment: '', children: ['aws/', 'gcp/', 'azure/'] },
+          { prefix: '└──', name: 'monitoring/', comment: '' }
+        ]
+      },
+      {
+        id: 'branch-docs',
+        name: 'docs/',
+        comment: '',
+        accent: 'cyan',
+        colorHex: '#22d3ee',
+        items: [
+          { prefix: '├──', name: 'architecture/', comment: '# C4 diagrams and system architecture' },
+          { prefix: '├──', name: 'adrs/', comment: '# Architecture Decision Records' },
+          { prefix: '├──', name: 'api/', comment: '# API documentation' },
+          { prefix: '└──', name: 'deployment/', comment: '# Deployment guides' }
+        ]
+      },
+      {
+        id: 'branch-notebooks',
+        name: 'notebooks/',
+        comment: '# Research and experimentation',
+        accent: 'purple',
+        colorHex: '#c084fc',
+        items: []
+      },
+      {
+        id: 'branch-tests',
+        name: 'tests/',
+        comment: '',
+        accent: 'rose',
+        colorHex: '#f43f5e',
+        items: [
+          { prefix: '├──', name: 'unit/', comment: '' },
+          { prefix: '├──', name: 'integration/', comment: '' },
+          { prefix: '├──', name: 'security/', comment: '' },
+          { prefix: '├──', name: 'evaluation/', comment: '' },
+          { prefix: '└──', name: 'performance/', comment: '' }
+        ]
+      },
+      {
+        id: 'branch-github',
+        name: '.github/',
+        comment: '',
+        accent: 'purple',
+        colorHex: '#c084fc',
+        items: [
+          { prefix: '└──', name: 'workflows/', comment: '', children: ['test.yaml', 'evaluate.yaml', 'security_scan.yaml', 'deploy.yaml'] }
+        ]
+      },
+      {
+        id: 'branch-root-files',
+        name: 'Root Files (.env.example → README.md)',
+        comment: '',
+        accent: 'emerald',
+        colorHex: '#34d399',
+        isRootFilesGroup: true,
+        items: [
+          { prefix: '├──', name: '.env.example', comment: '' },
+          { prefix: '├──', name: 'Dockerfile', comment: '' },
+          { prefix: '├──', name: 'docker-compose.yaml', comment: '' },
+          { prefix: '├──', name: 'pyproject.toml', comment: '' },
+          { prefix: '└──', name: 'README.md', comment: '' }
+        ]
+      }
+    ];
+
+    let isPlaying = true;
+    let speedMultiplier = 1.0;
+    let boostGlow = false;
+    let showRepos = true;
+    let activeSpots = [];
+    let lastTimestamp = null;
+
+    function createRepoBlock(groupKey, accentColor) {
+      const repos = REPOS_BY_DOMAIN[groupKey];
+      if (!repos || repos.length === 0) return null;
+
+      const box = document.createElement('div');
+      box.className = 'repo-tools-block mt-3 pt-3 border-t border-slate-800/80';
+
+      const heading = document.createElement('div');
+      heading.className = 'flex items-center justify-between gap-2 mb-2 text-[11px] font-mono';
+      heading.innerHTML = `
+        <span class="font-semibold text-cyan-300">⚡ Production AI Repos (${repos[0].pillar} — file1.jpg)</span>
+        <span class="text-slate-500">${repos.length} free tools</span>
+      `;
+      box.appendChild(heading);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2';
+
+      repos.forEach((repo) => {
+        const chip = document.createElement('div');
+        chip.className = 'repo-chip cursor-pointer';
+        chip.dataset.inspectTitle = `${repo.name} (${repo.pillar})`;
+        chip.dataset.inspectPath = `file1.jpg → ${repo.pillar} → ${repo.name}`;
+        chip.dataset.inspectDesc = repo.desc;
+
+        chip.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${repo.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">${repo.desc}</div>
+          </div>
+          <span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700/80">${repo.pillar}</span>
+        `;
+        grid.appendChild(chip);
+      });
+
+      box.appendChild(grid);
+      return box;
+    }
+
+    function createItemRow(item, parentPath) {
+      const fullPath = `${parentPath}${item.name}`;
+      const rowWrap = document.createElement('div');
+      rowWrap.className = 'tree-item-unit';
+
+      const row = document.createElement('div');
+      row.className = 'tree-row cursor-pointer';
+      row.dataset.inspectTitle = item.name;
+      row.dataset.inspectPath = fullPath;
+      row.dataset.inspectDesc = item.comment
+        ? item.comment.replace(/^#\s*/, '')
+        : (item.children ? `Sub-directory containing: ${item.children.join(', ')}` : `Platform component at ${fullPath}`);
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2 min-w-0';
+      const isDir = item.name.endsWith('/');
+      left.innerHTML = `
+        <span class="text-slate-600 select-none">${item.prefix}</span>
+        <span class="${isDir ? 'text-cyan-300 font-semibold' : 'text-slate-100'}">${item.name}</span>
+      `;
+      row.appendChild(left);
+
+      if (item.comment) {
+        const right = document.createElement('span');
+        right.className = 'tree-comment';
+        right.textContent = item.comment;
+        row.appendChild(right);
+      }
+
+      rowWrap.appendChild(row);
+
+      if (item.children && item.children.length > 0) {
+        const subList = document.createElement('div');
+        subList.className = 'pl-6 border-l border-slate-800/80 ml-2.5 my-1 space-y-0.5';
+        item.children.forEach((childName, idx) => {
+          const isLast = idx === item.children.length - 1;
+          const childPrefix = isLast ? '└──' : '├──';
+          const childFullPath = `${fullPath}${childName}`;
+          const childRow = document.createElement('div');
+          childRow.className = 'tree-row cursor-pointer text-[11px]';
+          childRow.dataset.inspectTitle = childName;
+          childRow.dataset.inspectPath = childFullPath;
+          childRow.dataset.inspectDesc = `Platform module located at ${childFullPath}`;
+          childRow.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-slate-600">${childPrefix}</span>
+              <span class="${childName.endsWith('/') ? 'text-amber-300 font-semibold' : 'text-slate-200'}">${childName}</span>
+            </div>
+          `;
+          subList.appendChild(childRow);
+        });
+        rowWrap.appendChild(subList);
+      }
+
+      return rowWrap;
+    }
+
+    function renderUnifiedTree() {
+      const spine = document.getElementById('tree-spine');
+      spine.innerHTML = '';
+
+      TREE_BRANCHES.forEach((branch, bIdx) => {
+        const isLastBranch = bIdx === TREE_BRANCHES.length - 1;
+        const branchPrefix = isLastBranch ? '└──' : '├──';
+
+        const card = document.createElement('div');
+        card.id = branch.id;
+        card.dataset.nodeId = branch.id;
+        card.dataset.colorHex = branch.colorHex;
+        card.className = `flow-node glow-${branch.accent} p-4 sm:p-5`;
+
+        const header = document.createElement('div');
+        header.className = 'flex flex-wrap items-center justify-between gap-2';
+        header.dataset.inspectTitle = branch.name;
+        header.dataset.inspectPath = `ai-engineering-enterprise-platform/${branch.isRootFilesGroup ? '' : branch.name}`;
+        header.dataset.inspectDesc = branch.comment
+          ? branch.comment.replace(/^#\s*/, '')
+          : `Top-level branch ${branch.name} in ai-engineering-enterprise-platform/`;
+
+        const hasBody = (branch.items && branch.items.length > 0) || (branch.subgroups && branch.subgroups.length > 0) || Boolean(branch.repoGroup);
+
+        header.innerHTML = `
+          <div class="flex items-center gap-2.5 font-mono">
+            <span class="text-slate-500 text-xs">${branchPrefix}</span>
+            <span class="text-sm sm:text-base font-bold text-white">${branch.name}</span>
+            ${branch.comment ? `<span class="text-xs text-slate-400">${branch.comment}</span>` : ''}
+          </div>
+          ${hasBody ? `
+            <button type="button" class="branch-toggle-btn text-[11px] font-mono px-2.5 py-1 rounded-md bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">
+              ▾ Collapse
+            </button>
+          ` : ''}
+        `;
+        card.appendChild(header);
+
+        if (hasBody) {
+          const body = document.createElement('div');
+          body.className = (branch.subgroups && branch.subgroups.length > 0)
+            ? 'branch-body mt-4 pt-4 border-t border-slate-800/80 pl-4 sm:pl-8 space-y-4'
+            : 'branch-body mt-3 pt-3 border-t border-slate-800/80 space-y-1';
+
+          if (branch.items && branch.items.length > 0) {
+            const basePath = branch.isRootFilesGroup
+              ? 'ai-engineering-enterprise-platform/'
+              : `ai-engineering-enterprise-platform/${branch.name}`;
+            branch.items.forEach((item) => {
+              body.appendChild(createItemRow(item, basePath));
+            });
+          }
+
+          if (branch.subgroups && branch.subgroups.length > 0) {
+            branch.subgroups.forEach((sg) => {
+              const sgCard = document.createElement('div');
+              sgCard.id = sg.id;
+              sgCard.dataset.nodeId = sg.id;
+              sgCard.dataset.parentBranch = branch.id;
+              sgCard.dataset.colorHex = sg.colorHex;
+              sgCard.className = `flow-node glow-${sg.accent} p-3.5 sm:p-4`;
+
+              const sgHeader = document.createElement('div');
+              sgHeader.className = 'flex flex-wrap items-center justify-between gap-2';
+              sgHeader.dataset.inspectTitle = `src/aiplatform/${sg.name}`;
+              sgHeader.dataset.inspectPath = `ai-engineering-enterprise-platform/src/aiplatform/${sg.name}`;
+              sgHeader.dataset.inspectDesc = sg.comment.replace(/^#\s*/, '');
+              sgHeader.innerHTML = `
+                <div class="flex items-center gap-2 font-mono">
+                  <span class="text-slate-500 text-xs">${sg.prefix}</span>
+                  <span class="text-xs sm:text-sm font-bold text-cyan-200">${sg.name}</span>
+                  <span class="text-[11px] text-slate-400">${sg.comment}</span>
+                </div>
+                <button type="button" class="subgroup-toggle-btn text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 text-slate-400 border border-slate-700/80 transition">
+                  ▾
+                </button>
+              `;
+              sgCard.appendChild(sgHeader);
+
+              const sgBody = document.createElement('div');
+              sgBody.className = 'subgroup-body mt-2.5 pt-2.5 border-t border-slate-800/70 space-y-0.5';
+              sg.items.forEach((item) => {
+                sgBody.appendChild(createItemRow(item, `ai-engineering-enterprise-platform/src/aiplatform/${sg.name}`));
+              });
+
+              if (sg.repoGroup) {
+                const repoBox = createRepoBlock(sg.repoGroup, sg.colorHex);
+                if (repoBox) sgBody.appendChild(repoBox);
+              }
+
+              sgCard.appendChild(sgBody);
+              body.appendChild(sgCard);
+            });
+          }
+
+          if (branch.repoGroup) {
+            const repoBox = createRepoBlock(branch.repoGroup, branch.colorHex);
+            if (repoBox) body.appendChild(repoBox);
+          }
+
+          card.appendChild(body);
+        }
+
+        spine.appendChild(card);
+      });
+
+      syncRepoVisibility();
+    }
+
+    function syncRepoVisibility() {
+      document.querySelectorAll('.repo-tools-block').forEach((block) => {
+        block.classList.toggle('hidden', !showRepos);
+      });
+    }
+
+    function getRelativeRect(el, container) {
+      const elRect = el.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      return {
+        left: elRect.left - cRect.left,
+        right: elRect.right - cRect.left,
+        top: elRect.top - cRect.top,
+        bottom: elRect.bottom - cRect.top,
+        width: elRect.width,
+        height: elRect.height,
+        cx: elRect.left - cRect.left + elRect.width / 2,
+        cy: elRect.top - cRect.top + elRect.height / 2
+      };
+    }
+
+    function rebuildConnectors() {
+      activeSpots = [];
+      const canvas = document.getElementById('unified-canvas');
+      const svg = document.getElementById('unified-svg');
+      const rootEl = document.getElementById('node-root');
+      if (!canvas || !svg || !rootEl) return;
+
+      const rect = canvas.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${Math.max(rect.width, 100)} ${Math.max(rect.height, 100)}`);
+      svg.innerHTML = '';
+
+      const palette = ['#22d3ee', '#c084fc', '#34d399', '#fbbf24', '#f43f5e'];
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      palette.forEach((hex, idx) => {
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        marker.setAttribute('id', `arrow-u-${idx}`);
+        marker.setAttribute('markerWidth', '6');
+        marker.setAttribute('markerHeight', '6');
+        marker.setAttribute('refX', '5');
+        marker.setAttribute('refY', '3');
+        marker.setAttribute('orient', 'auto');
+
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', '0 0, 6 3, 0 6');
+        poly.setAttribute('fill', hex);
+        poly.setAttribute('opacity', '0.8');
+        marker.appendChild(poly);
+        defs.appendChild(marker);
+      });
+      svg.appendChild(defs);
+
+      const colorToMarkerIdx = {
+        '#22d3ee': 0,
+        '#c084fc': 1,
+        '#34d399': 2,
+        '#fbbf24': 3,
+        '#f43f5e': 4
+      };
+
+      const rootRect = getRelativeRect(rootEl, canvas);
+      const trunkX = rootRect.left + 16;
+
+      const visibleBranches = TREE_BRANCHES.map((b) => document.getElementById(b.id)).filter(
+        (el) => el && !el.classList.contains('hidden')
+      );
+
+      visibleBranches.forEach((bEl, idx) => {
+        const bRect = getRelativeRect(bEl, canvas);
+        const color = bEl.dataset.colorHex || '#22d3ee';
+        const targetY = bRect.top + 24;
+        const d = `M ${trunkX} ${rootRect.bottom} L ${trunkX} ${targetY} L ${bRect.left} ${targetY}`;
+
+        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pathEl.setAttribute('d', d);
+        pathEl.setAttribute('class', 'connector-line');
+        pathEl.setAttribute('marker-end', `url(#arrow-u-${colorToMarkerIdx[color] ?? 0})`);
+        svg.appendChild(pathEl);
+
+        const haloEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        haloEl.setAttribute('r', boostGlow ? '8.5' : '6');
+        haloEl.setAttribute('fill', color);
+        haloEl.setAttribute('opacity', boostGlow ? '0.45' : '0.26');
+        svg.appendChild(haloEl);
+
+        const dotEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dotEl.setAttribute('r', boostGlow ? '4' : '3');
+        dotEl.setAttribute('fill', '#ffffff');
+        dotEl.setAttribute('stroke', color);
+        dotEl.setAttribute('stroke-width', '2');
+        svg.appendChild(dotEl);
+
+        activeSpots.push({
+          pathEl,
+          dotEl,
+          haloEl,
+          progress: (idx * 0.09) % 1,
+          baseSpeed: 0.14
+        });
+      });
+
+      const srcEl = document.getElementById('branch-src');
+      const srcBranch = TREE_BRANCHES.find((b) => b.id === 'branch-src');
+      if (srcEl && !srcEl.classList.contains('hidden') && srcBranch && srcBranch.subgroups) {
+        const srcBody = srcEl.querySelector('.branch-body');
+        if (srcBody && !srcBody.classList.contains('hidden')) {
+          const srcRect = getRelativeRect(srcEl, canvas);
+          const subTrunkX = srcRect.left + 18;
+          const startY = srcRect.top + 48;
+
+          srcBranch.subgroups.forEach((sg, sIdx) => {
+            const sgEl = document.getElementById(sg.id);
+            if (!sgEl || sgEl.classList.contains('hidden')) return;
+            const sgRect = getRelativeRect(sgEl, canvas);
+            const color = sg.colorHex || '#22d3ee';
+            const targetY = sgRect.top + 20;
+            const d = `M ${subTrunkX} ${startY} L ${subTrunkX} ${targetY} L ${sgRect.left} ${targetY}`;
+
+            const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pathEl.setAttribute('d', d);
+            pathEl.setAttribute('class', 'connector-line');
+            pathEl.setAttribute('marker-end', `url(#arrow-u-${colorToMarkerIdx[color] ?? 0})`);
+            svg.appendChild(pathEl);
+
+            const haloEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            haloEl.setAttribute('r', boostGlow ? '7.5' : '5.5');
+            haloEl.setAttribute('fill', color);
+            haloEl.setAttribute('opacity', boostGlow ? '0.45' : '0.26');
+            svg.appendChild(haloEl);
+
+            const dotEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dotEl.setAttribute('r', boostGlow ? '3.8' : '2.8');
+            dotEl.setAttribute('fill', '#ffffff');
+            dotEl.setAttribute('stroke', color);
+            dotEl.setAttribute('stroke-width', '1.8');
+            svg.appendChild(dotEl);
+
+            activeSpots.push({
+              pathEl,
+              dotEl,
+              haloEl,
+              progress: (sIdx * 0.07) % 1,
+              baseSpeed: 0.16
+            });
+          });
+        }
+      }
+
+      updateSpotPositions(0);
+    }
+
+    function updateSpotPositions(deltaSeconds) {
+      activeSpots.forEach((spot) => {
+        if (!spot.pathEl || typeof spot.pathEl.getTotalLength !== 'function') return;
+        const totalLen = spot.pathEl.getTotalLength();
+        if (!totalLen || totalLen < 1) return;
+
+        if (isPlaying && deltaSeconds > 0) {
+          spot.progress = (spot.progress + deltaSeconds * spot.baseSpeed * speedMultiplier) % 1;
+        }
+
+        const pt = spot.pathEl.getPointAtLength(spot.progress * totalLen);
+        spot.dotEl.setAttribute('cx', pt.x);
+        spot.dotEl.setAttribute('cy', pt.y);
+        spot.haloEl.setAttribute('cx', pt.x);
+        spot.haloEl.setAttribute('cy', pt.y);
+      });
+    }
+
+    function animateLoop(timestamp) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const deltaSeconds = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = timestamp;
+
+      updateSpotPositions(deltaSeconds);
+      requestAnimationFrame(animateLoop);
+    }
+
+    function setupInteractions() {
+      document.querySelectorAll('.branch-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const card = btn.closest('.flow-node');
+          const body = card.querySelector('.branch-body');
+          if (!body) return;
+          const isHidden = body.classList.toggle('hidden');
+          btn.textContent = isHidden ? '▸ Expand' : '▾ Collapse';
+          requestAnimationFrame(() => rebuildConnectors());
+        });
+      });
+
+      document.querySelectorAll('.subgroup-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const card = btn.closest('.flow-node');
+          const body = card.querySelector('.subgroup-body');
+          if (!body) return;
+          const isHidden = body.classList.toggle('hidden');
+          btn.textContent = isHidden ? '▸' : '▾';
+          requestAnimationFrame(() => rebuildConnectors());
+        });
+      });
+
+      document.getElementById('btn-expand-all').addEventListener('click', () => {
+        document.querySelectorAll('.branch-body').forEach((b) => b.classList.remove('hidden'));
+        document.querySelectorAll('.branch-toggle-btn').forEach((btn) => (btn.textContent = '▾ Collapse'));
+        document.querySelectorAll('.subgroup-body').forEach((b) => b.classList.remove('hidden'));
+        document.querySelectorAll('.subgroup-toggle-btn').forEach((btn) => (btn.textContent = '▾'));
+        requestAnimationFrame(() => rebuildConnectors());
+      });
+
+      document.getElementById('btn-collapse-all').addEventListener('click', () => {
+        document.querySelectorAll('.branch-body').forEach((b) => b.classList.add('hidden'));
+        document.querySelectorAll('.branch-toggle-btn').forEach((btn) => (btn.textContent = '▸ Expand'));
+        requestAnimationFrame(() => rebuildConnectors());
+      });
+
+      const btnRepos = document.getElementById('btn-toggle-repos');
+      const reposLabel = document.getElementById('repos-label');
+      btnRepos.addEventListener('click', () => {
+        showRepos = !showRepos;
+        reposLabel.textContent = showRepos ? 'Hide Tool Repos' : 'Show Tool Repos';
+        syncRepoVisibility();
+        requestAnimationFrame(() => rebuildConnectors());
+      });
+
+      const btnToggle = document.getElementById('btn-toggle-anim');
+      const animIcon = document.getElementById('anim-icon');
+      const animLabel = document.getElementById('anim-label');
+      btnToggle.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        animIcon.textContent = isPlaying ? '⏸' : '▶';
+        animLabel.textContent = isPlaying ? 'Pause Spots' : 'Resume Spots';
+      });
+
+      const btnGlow = document.getElementById('btn-highlight-flow');
+      const glowLabel = document.getElementById('highlight-label');
+      btnGlow.addEventListener('click', () => {
+        boostGlow = !boostGlow;
+        glowLabel.textContent = boostGlow ? 'Standard Glow' : 'Boost Spot Glow';
+        btnGlow.classList.toggle('border-cyan-400/60', boostGlow);
+        btnGlow.classList.toggle('text-cyan-300', boostGlow);
+        rebuildConnectors();
+      });
+
+      const speedRange = document.getElementById('speed-range');
+      const speedValue = document.getElementById('speed-value');
+      speedRange.addEventListener('input', (e) => {
+        speedMultiplier = parseFloat(e.target.value) || 1.0;
+        speedValue.textContent = `${speedMultiplier.toFixed(2).replace(/\.00$/, '.0')}x`;
+      });
+
+      const inspector = document.getElementById('node-inspector');
+      const titleEl = document.getElementById('inspector-title');
+      const descEl = document.getElementById('inspector-desc');
+      const pathEl = document.getElementById('inspector-path');
+      const closeBtn = document.getElementById('inspector-close');
+
+      document.getElementById('unified-canvas').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-inspect-title]');
+        if (!target) return;
+        titleEl.textContent = target.dataset.inspectTitle;
+        descEl.textContent = target.dataset.inspectDesc;
+        pathEl.textContent = target.dataset.inspectPath;
+        inspector.classList.remove('hidden');
+      });
+
+      closeBtn.addEventListener('click', () => {
+        inspector.classList.add('hidden');
+      });
+
+      const searchInput = document.getElementById('tree-search');
+      const clearBtn = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        clearBtn.classList.toggle('hidden', q.length === 0);
+
+        document.querySelectorAll('.tree-row.match-highlight, .repo-chip.match-highlight').forEach((el) => {
+          el.classList.remove('match-highlight');
+        });
+
+        if (!q) {
+          TREE_BRANCHES.forEach((b) => {
+            const el = document.getElementById(b.id);
+            if (el) el.classList.remove('hidden');
+          });
+          document.querySelectorAll('[id^="sg-"]').forEach((el) => el.classList.remove('hidden'));
+          requestAnimationFrame(() => rebuildConnectors());
+          return;
+        }
+
+        document.querySelectorAll('.branch-body, .subgroup-body, .repo-tools-block').forEach((b) => b.classList.remove('hidden'));
+
+        TREE_BRANCHES.forEach((b) => {
+          const bEl = document.getElementById(b.id);
+          if (!bEl) return;
+          bEl.classList.toggle('hidden', !bEl.innerText.toLowerCase().includes(q));
+        });
+
+        document.querySelectorAll('[id^="sg-"]').forEach((sgEl) => {
+          sgEl.classList.toggle('hidden', !sgEl.innerText.toLowerCase().includes(q));
+        });
+
+        document.querySelectorAll('.tree-row, .repo-chip').forEach((el) => {
+          if (el.innerText.toLowerCase().includes(q)) {
+            el.classList.add('match-highlight');
+          }
+        });
+
+        requestAnimationFrame(() => rebuildConnectors());
+      });
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderUnifiedTree();
+      setupInteractions();
+      rebuildConnectors();
+      requestAnimationFrame(animateLoop);
+    });
+
+    window.addEventListener('resize', () => {
+      rebuildConnectors();
+    });
+  </script>
+</body>
+</html>

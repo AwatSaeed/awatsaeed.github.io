@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Self-Supervised Learning-  MNIST Handwritten Digits</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Exact Streamlit App Background & Typography */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 80% 90%, #4a2fb0 0%, transparent 40%),
+        radial-gradient(circle at 10% 20%, #2f6bff 0%, transparent 45%),
+        linear-gradient(135deg, #120a3a 0%, #1b0f4d 50%, #241263 100%);
+      background-attachment: fixed;
+      color: #ffffff;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Sidebar Styling matching Streamlit stSidebar */
+    .st-sidebar {
+      background: linear-gradient(180deg, #120a3a 0%, #1b0f4d 55%, #2a1470 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Main Title white underline matching h1 CSS */
+    .st-title {
+      padding-bottom: 15px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+    }
+
+    /* Primary Button matching .stButton > button */
+    .st-btn-primary {
+      background: linear-gradient(90deg, #2f6bff, #4f9bff);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: opacity 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 14px rgba(47, 107, 255, 0.35);
+    }
+    .st-btn-primary:hover:not(:disabled) {
+      opacity: 0.88;
+      box-shadow: 0 6px 20px rgba(79, 155, 255, 0.5);
+    }
+    .st-btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .st-btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Secondary Button */
+    .st-btn-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f2f2f7;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .st-btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .st-btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Custom Streamlit-style Range Sliders */
+    input[type="range"].st-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].st-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff4b4b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 75, 75, 0.65);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].st-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].st-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff4b4b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 75, 75, 0.65);
+      cursor: pointer;
+    }
+
+    /* Custom Radio Buttons matching Streamlit */
+    input[type="radio"].st-radio {
+      accent-color: #ff4b4b;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Streamlit Progress Bar */
+    .st-progress-track {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .st-progress-fill {
+      background: linear-gradient(90deg, #2f6bff, #4f9bff);
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.18s ease-out;
+    }
+
+    /* Streamlit Alerts (st.info, st.success, st.warning) */
+    .st-alert-info {
+      background: rgba(47, 107, 255, 0.22);
+      border: 1px solid rgba(79, 155, 255, 0.45);
+      color: #dbeafe;
+      border-radius: 8px;
+    }
+    .st-alert-success {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #d1fae5;
+      border-radius: 8px;
+    }
+    .st-alert-warning {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fef3c7;
+      border-radius: 8px;
+    }
+
+    /* Crisp 28x28 Pixel Rendering */
+    .mnist-pixel-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(18, 10, 58, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-screen overflow-x-hidden">
+
+  <!-- Mobile Sidebar Toggle Bar -->
+  <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#120a3a]/90 border-b border-white/10 sticky top-0 z-30 backdrop-blur-md">
+    <div class="flex items-center gap-2.5">
+      <div class="w-3 h-3 rounded-full bg-[#4f9bff] shadow-[0_0_8px_#4f9bff]"></div>
+      <span class="font-bold text-sm tracking-wide text-white/90">MNIST SSL Controls</span>
+    </div>
+    <button id="mobileToggleBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+      Toggle Sidebar
+    </button>
+  </div>
+
+  <!-- =========================
+       SIDEBAR (st.sidebar)
+       ========================= -->
+  <aside id="sidebar" class="st-sidebar w-full lg:w-[330px] xl:w-[350px] flex-shrink-0 p-6 flex flex-col justify-between z-20 transition-all">
+    <div class="space-y-5">
+      <!-- Logo Safe Load Area -->
+      <div class="pt-1">
+        <div id="logoWrapper" class="relative group rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 p-3.5 flex items-center justify-center transition hover:border-white/25">
+          <div id="defaultLogoSvg" class="w-full flex items-center gap-3.5">
+            <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
+              <defs>
+                <linearGradient id="mnistLogoGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2f6bff"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#mnistLogoGrad)" fill-opacity="0.24" stroke="url(#mnistLogoGrad)" stroke-width="2"/>
+              <!-- Denoising Autoencoder Bottleneck Motif -->
+              <path d="M16 18L28 27V37L16 46V18Z" fill="#4f9bff" fill-opacity="0.75"/>
+              <rect x="30" y="26" width="4" height="12" rx="2" fill="#ffd166"/>
+              <path d="M48 18L36 27V37L48 46V18Z" fill="#a78bfa" fill-opacity="0.75"/>
+            </svg>
+            <div class="leading-tight">
+              <div class="text-sm font-extrabold tracking-wide text-white">Deep Learning</div>
+                <div class="text-sm font-extrabold tracking-wide text-white">Research Lab</div>
+              <!-- <div class="text-[11px] font-medium text-blue-200/75">Denoising Autoencoder &amp; Probe</div>-->
+            </div>
+          </div>
+
+          <img id="customLogoImg" alt="Custom Logo" class="hidden max-h-24 w-auto object-contain rounded-lg" />
+
+          <label for="logoFileInput" title="Load custom Logo.png" class="absolute bottom-1.5 right-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition cursor-pointer bg-[#120a3a]/90 hover:bg-[#2f6bff] text-white/90 text-[10px] font-semibold px-2 py-1 rounded-md border border-white/15">
+            Load Logo.png
+          </label>
+          <input id="logoFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Dataset -->
+      <div class="text-[11px] font-medium text-blue-200/75">Dataset: MNIST Handwritten Digits</div>
+      <!-- Run Mode Radio (st.sidebar.radio) -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-[#f2f2f7]">Run Mode</label>
+        <div class="space-y-2">
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="runMode" value="Fixed Epochs" checked class="st-radio" />
+            <span>Fixed Epochs</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="runMode" value="Until Converged" class="st-radio" />
+            <span>Until Converged</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Training Paradigm (Self-Supervised vs Fully Supervised) -->
+      <div class="space-y-2 pt-1 border-t border-white/10">
+        <label class="block text-sm font-medium text-[#f2f2f7]">Learning Paradigm</label>
+        <div class="space-y-2">
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="learningParadigm" value="ssl" checked class="st-radio" />
+            <span>Self-Supervised (SSL + Probe)</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer text-sm text-white/90 hover:text-white select-none">
+            <input type="radio" name="learningParadigm" value="supervised" class="st-radio" />
+            <span>Fully Supervised (Direct Classifier)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Dataset size (subset of MNIST) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-sm gap-2">
+          <label for="nSamplesSlider" class="font-medium text-[#f2f2f7] leading-tight">Dataset size (subset of MNIST)</label>
+          <span id="nSamplesValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded flex-shrink-0">3000</span>
+        </div>
+        <input id="nSamplesSlider" type="range" min="1000" max="10000" step="500" value="3000" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>1000</span>
+          <span>10000</span>
+        </div>
+      </div>
+
+      <!-- Max Epochs (pretext training) -->
+      <div id="maxEpochsContainer" class="space-y-1.5 transition-opacity duration-200">
+        <div class="flex justify-between items-center text-sm gap-2">
+          <label for="maxEpochsSlider" class="font-medium text-[#f2f2f7] leading-tight">Max Epochs (pretext training)</label>
+          <span id="maxEpochsValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded flex-shrink-0">30</span>
+        </div>
+        <input id="maxEpochsSlider" type="range" min="1" max="100" step="1" value="100" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>1</span>
+          <span>100</span>
+        </div>
+      </div>
+
+      <!-- Corruption (fraction of pixels masked) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-sm gap-2">
+          <label for="corruptionSlider" class="font-medium text-[#f2f2f7] leading-tight">Corruption (fraction of pixels masked)</label>
+          <span id="corruptionValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded flex-shrink-0">0.30</span>
+        </div>
+        <input id="corruptionSlider" type="range" min="0.05" max="0.90" step="0.01" value="0.30" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>0.05</span>
+          <span>0.90</span>
+        </div>
+      </div>
+
+      <!-- Labeled examples per digit (for probe) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center text-sm gap-2">
+          <label for="labelsPerClassSlider" class="font-medium text-[#f2f2f7] leading-tight">Labeled examples per digit (for probe)</label>
+          <span id="labelsPerClassValue" class="font-mono text-xs font-semibold text-[#ff6b6b] bg-white/10 px-2 py-0.5 rounded flex-shrink-0">10</span>
+        </div>
+        <input id="labelsPerClassSlider" type="range" min="1" max="50" step="1" value="10" class="st-slider" />
+        <div class="flex justify-between text-[11px] text-white/45 font-mono">
+          <span>1</span>
+          <span>50</span>
+        </div>
+      </div>
+
+      <!-- Sidebar Info Banner (st.sidebar.info) -->
+      <div class="st-alert-info px-4 py-3 text-sm flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-blue-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+        </svg>
+        <span>Click Run to start self-supervised pretraining</span>
+      </div>
+
+      <!-- Run SSL & Stop/Reset Buttons -->
+      <div class="space-y-2.5 pt-1">
+        <button id="runBtn" class="st-btn-primary w-full py-2.5 px-4 text-sm tracking-wide cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+          </svg>
+          <span id="runBtnText">Run SSL</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="stopBtn" disabled class="st-btn-secondary py-2 px-3 text-xs cursor-pointer">
+            Stop
+          </button>
+          <button id="resetBtn" class="st-btn-secondary py-2 px-3 text-xs cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Architecture Summary -->
+    <div class="mt-6 pt-4 border-t border-white/10 text-xs text-white/65 space-y-1.5">
+      <div class="font-semibold text-white/85 uppercase tracking-wider text-[10px]">Architecture Summary</div>
+      <div class="flex justify-between">
+        <span>Autoencoder:</span>
+        <span class="font-mono text-white/90">784 &rarr; 256 &rarr; 64 &rarr; 256 &rarr; 784</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Latent Bottleneck:</span>
+        <span class="font-mono text-white/90">layer_idx = 1 (64-D ReLU)</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Downstream Probe:</span>
+        <span class="font-mono text-white/90">Multinomial Logistic Reg.</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================
+       MAIN CONTENT AREA
+       ========================= -->
+  <main class="flex-1 px-5 sm:px-10 lg:px-14 py-8 lg:py-10 max-w-6xl mx-auto w-full flex flex-col space-y-6">
+    <!-- Page Title (st.title) -->
+    <header>
+      <h1 class="st-title text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        Self-Supervised Learning
+        <div class="text-[11px] font-medium text-blue-200/75">Denoising Autoencoder &amp; Probe</div>
+      </h1>
+    </header>
+
+    <!-- Progress Bar (st.progress) -->
+    <div>
+      <div class="st-progress-track w-full">
+        <div id="progressBar" class="st-progress-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- Status Line (status.markdown / status.warning / status.success) -->
+    <div id="statusContainer" class="space-y-3">
+      <div id="epochStatusRow" class="text-lg sm:text-xl font-bold tracking-tight text-white flex flex-wrap items-center gap-x-6 gap-y-1">
+        <span>Epoch <span id="epochText">0</span>/<span id="maxEpochText">100</span></span>
+        <span>Reconstruction loss: <strong id="lossText" class="text-blue-300 font-mono">—</strong></span>
+      </div>
+
+      <!-- Alert Message Box (Pretext warning / success) -->
+      <div id="pretextAlert" class="hidden px-4 py-3 text-sm font-medium flex items-center gap-2.5">
+        <span id="pretextAlertIcon"></span>
+        <span id="pretextAlertMsg"></span>
+      </div>
+    </div>
+
+    <!-- =========================
+         PRETEXT RECONSTRUCTION GRID (3 x 8)
+         ========================= -->
+    <section class="bg-[#120a3a] rounded-2xl border border-white/10 shadow-2xl p-4 sm:p-6">
+      <div class="text-center mb-4">
+        <h2 id="reconTitle" class="text-sm sm:text-base font-semibold text-white tracking-wide">
+          Epoch 0 &nbsp;—&nbsp; reconstruction loss —
+        </h2>
+        <p class="text-[11px] text-white/55 mt-0.5">
+          Denoising Autoencoder pretext task (label-free: corrupted input &rarr; clean target)
+        </p>
+      </div>
+
+      <!-- 3 Rows x 8 Columns Digit Matrix -->
+      <div class="overflow-x-auto pb-1">
+        <div class="min-w-[620px] max-w-4xl mx-auto space-y-3">
+          <!-- Row 1: Corrupted input -->
+          <div class="grid grid-cols-[125px_repeat(8,minmax(0,1fr))] items-center gap-2">
+            <div class="text-xs font-medium text-white/90 text-right pr-2">Corrupted input</div>
+            <div id="row-corrupted" class="col-span-8 grid grid-cols-8 gap-2"></div>
+          </div>
+
+          <!-- Row 2: Clean target -->
+          <div class="grid grid-cols-[125px_repeat(8,minmax(0,1fr))] items-center gap-2">
+            <div class="text-xs font-medium text-white/90 text-right pr-2">Clean target</div>
+            <div id="row-clean" class="col-span-8 grid grid-cols-8 gap-2"></div>
+          </div>
+
+          <!-- Row 3: Reconstruction -->
+          <div class="grid grid-cols-[125px_repeat(8,minmax(0,1fr))] items-center gap-2">
+            <div class="text-xs font-medium text-white/90 text-right pr-2">Reconstruction</div>
+            <div id="row-recon" class="col-span-8 grid grid-cols-8 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================
+         DOWNSTREAM LINEAR PROBE SECTION
+         ========================= -->
+    <section id="probeSection" class="hidden space-y-5 pt-2">
+      <!-- Probe Success Banner (st.success) -->
+      <div id="probeSuccessBanner" class="st-alert-success px-4 py-3.5 text-sm sm:text-base font-medium flex items-start sm:items-center gap-3">
+        <svg class="w-5 h-5 text-emerald-300 flex-shrink-0 mt-0.5 sm:mt-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+        </svg>
+        <span id="probeSuccessText"></span>
+      </div>
+
+      <!-- Confusion Matrix Card (st.pyplot(fig2)) -->
+      <div class="bg-[#120a3a] rounded-2xl border border-white/10 shadow-2xl p-4 sm:p-6 flex flex-col items-center">
+        <div class="w-full max-w-[540px]">
+          <canvas id="confusionCanvas" class="w-full block rounded-xl" style="aspect-ratio: 6 / 5;"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================
+       JAVASCRIPT: MNIST SYNTHESIS, DENOISING AUTOENCODER & LINEAR PROBE
+       ========================= -->
+  <script>
+    (function () {
+      // ---------------------------------------------------------
+      // 1. Deterministic PRNG & Gaussian Noise
+      // ---------------------------------------------------------
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s |= 0;
+          s = (s + 0x6D2B79F5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createGaussianRng(seed) {
+        const rand = createRng(seed);
+        let spare = null;
+        return function () {
+          if (spare !== null) {
+            const v = spare;
+            spare = null;
+            return v;
+          }
+          let u = 0, v = 0;
+          while (u === 0) u = rand();
+          while (v === 0) v = rand();
+          const m = Math.sqrt(-2.0 * Math.log(u));
+          spare = m * Math.sin(2.0 * Math.PI * v);
+          return m * Math.cos(2.0 * Math.PI * v);
+        };
+      }
+
+      // ---------------------------------------------------------
+      // 2. Realistic 28x28 Handwritten MNIST Digit Generator
+      //    Renders stroke-varied, slanted, noisy 28x28 digits (0-9)
+      //    using offscreen canvas + natural handwriting perturbations
+      // ---------------------------------------------------------
+      function generateMnistSubset(nSamples, seed = 0) {
+        const rng = createRng(seed);
+        const gauss = createGaussianRng(seed + 101);
+
+        const off = document.createElement("canvas");
+        off.width = 28;
+        off.height = 28;
+        const octx = off.getContext("2d", { willReadFrequently: true });
+
+        const X = new Float32Array(nSamples * 784);
+        const y = new Int32Array(nSamples);
+
+        // Draw canonical handwritten strokes per digit (0..9)
+        function drawHandwrittenDigit(ctx, digit, r) {
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, 28, 28);
+
+          ctx.save();
+          // Slight affine slant, scale, and shift like MNIST centering
+          const tx = 14 + (r() - 0.5) * 3.0;
+          const ty = 14 + (r() - 0.5) * 3.0;
+          const rot = (r() - 0.5) * 0.34;
+          const shear = (r() - 0.5) * 0.26;
+          const sx = 0.88 + r() * 0.22;
+          const sy = 0.88 + r() * 0.22;
+
+          ctx.translate(tx, ty);
+          ctx.rotate(rot);
+          ctx.transform(sx, 0, shear, sy, 0, 0);
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 2.1 + r() * 0.95;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          const j = () => (r() - 0.5) * 1.6;
+          ctx.beginPath();
+
+          switch (digit) {
+            case 0: {
+              const rx = 5.4 + j() * 0.6;
+              const ry = 7.6 + j() * 0.6;
+              ctx.ellipse(j() * 0.4, j() * 0.4, rx, ry, (r() - 0.5) * 0.25, 0, Math.PI * 2);
+              break;
+            }
+            case 1: {
+              const topX = -0.5 + j();
+              const botX = 0.5 + j();
+              if (r() > 0.45) {
+                ctx.moveTo(topX - 2.4, -5.2 + j());
+                ctx.lineTo(topX, -7.8 + j());
+              } else {
+                ctx.moveTo(topX, -7.8 + j());
+              }
+              ctx.lineTo(botX, 7.8 + j());
+              if (r() > 0.6) {
+                ctx.moveTo(botX - 2.8, 7.8 + j());
+                ctx.lineTo(botX + 2.8, 7.8 + j());
+              }
+              break;
+            }
+            case 2: {
+              ctx.moveTo(-4.8 + j(), -4.5 + j());
+              ctx.bezierCurveTo(-4.5, -8.8, 5.2, -8.5, 4.8 + j(), -3.2 + j());
+              ctx.bezierCurveTo(4.2, 1.2, -4.5, 4.5, -5.2 + j(), 7.6 + j());
+              ctx.lineTo(5.4 + j(), 7.4 + j());
+              break;
+            }
+            case 3: {
+              ctx.moveTo(-4.5 + j(), -6.2 + j());
+              ctx.bezierCurveTo(1.5, -8.6, 5.6, -5.5, 1.2 + j(), -0.6 + j());
+              ctx.bezierCurveTo(6.0, 1.2, 4.6, 8.5, -4.6 + j(), 6.8 + j());
+              break;
+            }
+            case 4: {
+              const crossY = 1.6 + j() * 0.7;
+              ctx.moveTo(2.4 + j(), -7.6 + j());
+              ctx.lineTo(-5.2 + j(), crossY);
+              ctx.lineTo(5.4 + j(), crossY);
+              ctx.moveTo(2.4 + j(), -7.6 + j());
+              ctx.lineTo(2.0 + j(), 7.8 + j());
+              break;
+            }
+            case 5: {
+              ctx.moveTo(4.8 + j(), -7.4 + j());
+              ctx.lineTo(-3.6 + j(), -7.4 + j());
+              ctx.lineTo(-4.2 + j(), -1.4 + j());
+              ctx.bezierCurveTo(2.8, -2.6, 6.2, 2.2, 3.6 + j(), 6.4 + j());
+              ctx.bezierCurveTo(1.4, 8.6, -3.4, 7.8, -4.8 + j(), 5.8 + j());
+              break;
+            }
+            case 6: {
+              ctx.moveTo(3.2 + j(), -7.5 + j());
+              ctx.bezierCurveTo(-3.8, -6.5, -6.4, 2.5, -3.6 + j(), 6.4 + j());
+              ctx.bezierCurveTo(-0.8, 8.8, 5.2, 6.8, 4.4 + j(), 2.2 + j());
+              ctx.bezierCurveTo(3.6, -1.2, -2.5, -0.8, -4.5 + j(), 2.5 + j());
+              break;
+            }
+            case 7: {
+              ctx.moveTo(-5.2 + j(), -7.2 + j());
+              ctx.lineTo(5.2 + j(), -7.4 + j());
+              ctx.lineTo(-1.4 + j(), 7.8 + j());
+              if (r() > 0.65) {
+                ctx.moveTo(-2.2 + j(), 0.2 + j());
+                ctx.lineTo(3.4 + j(), 0.2 + j());
+              }
+              break;
+            }
+            case 8: {
+              ctx.moveTo(0 + j(), -0.5 + j());
+              ctx.bezierCurveTo(-5.2, -2.2, -4.5, -8.2, 0.2 + j(), -7.8 + j());
+              ctx.bezierCurveTo(4.8, -7.4, 4.8, -1.8, 0 + j(), -0.5 + j());
+              ctx.bezierCurveTo(-5.6, 1.2, -5.4, 8.2, 0 + j(), 7.8 + j());
+              ctx.bezierCurveTo(5.4, 7.4, 5.2, 1.0, 0 + j(), -0.5 + j());
+              break;
+            }
+            case 9: {
+              ctx.moveTo(4.2 + j(), -2.5 + j());
+              ctx.bezierCurveTo(3.5, -7.8, -3.6, -8.2, -4.4 + j(), -3.4 + j());
+              ctx.bezierCurveTo(-5.0, 0.8, 1.4, 1.4, 4.2 + j(), -2.5 + j());
+              ctx.lineTo(2.2 + j(), 7.8 + j());
+              break;
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Keep first 8 indices balanced across distinct digits so the 3x8 preview is rich
+        for (let i = 0; i < nSamples; i++) {
+          const digit = i < 8 ? i : Math.floor(rng() * 10);
+          y[i] = digit;
+          drawHandwrittenDigit(octx, digit, rng);
+          const img = octx.getImageData(0, 0, 28, 28).data;
+          const offset = i * 784;
+          for (let p = 0; p < 784; p++) {
+            const baseVal = img[p * 4] / 255.0;
+            const subtleGrain = baseVal > 0.02 ? gauss() * 0.04 : 0.0;
+            let v = baseVal + subtleGrain;
+            if (v < 0) v = 0;
+            if (v > 1) v = 1;
+            X[offset + p] = v;
+          }
+        }
+
+        return { X, y, nSamples };
+      }
+
+      // ---------------------------------------------------------
+      // 3. Class-Balanced Labeled Subset Selector
+      //    Matches select_labeled_indices(y, per_class, seed=1)
+      // ---------------------------------------------------------
+      function selectLabeledIndices(y, perClass, seed = 1) {
+        const rng = createRng(seed);
+        const selected = [];
+        for (let c = 0; c < 10; c++) {
+          const clsIdx = [];
+          for (let i = 0; i < y.length; i++) {
+            if (y[i] === c) clsIdx.push(i);
+          }
+          // Fisher-Yates partial shuffle
+          for (let i = clsIdx.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = clsIdx[i];
+            clsIdx[i] = clsIdx[j];
+            clsIdx[j] = tmp;
+          }
+          const take = Math.min(perClass, clsIdx.length);
+          for (let k = 0; k < take; k++) {
+            selected.push(clsIdx[k]);
+          }
+        }
+        return Int32Array.from(selected);
+      }
+
+      // ---------------------------------------------------------
+      // 4. Denoising Autoencoder (MLPRegressor: 784 -> 256 -> 64 -> 256 -> 784)
+      //    Supports mini-batch Adam partial_fit, MSE loss, and encode(layer_idx=1)
+      // ---------------------------------------------------------
+      class DenoisingAutoencoder {
+        constructor(seed = 0) {
+          this.dims = [784, 256, 64, 256, 784];
+          this.numLayers = 4;
+          this.rng = createRng(seed);
+          this.W = [];
+          this.b = [];
+          this.mW = [];
+          this.vW = [];
+          this.mb = [];
+          this.vb = [];
+          this.t = 0;
+
+          for (let l = 0; l < this.numLayers; l++) {
+            const fanIn = this.dims[l];
+            const fanOut = this.dims[l + 1];
+            const scale = Math.sqrt(2.0 / (fanIn + fanOut));
+            const wArr = new Float32Array(fanIn * fanOut);
+            for (let i = 0; i < wArr.length; i++) {
+              wArr[i] = (this.rng() * 2 - 1) * scale;
+            }
+            this.W.push(wArr);
+            this.b.push(new Float32Array(fanOut));
+            this.mW.push(new Float32Array(fanIn * fanOut));
+            this.vW.push(new Float32Array(fanIn * fanOut));
+            this.mb.push(new Float32Array(fanOut));
+            this.vb.push(new Float32Array(fanOut));
+          }
+        }
+
+        // One epoch of mini-batch Adam on (X_noisy -> X_clean)
+        partialFit(XNoisy, XClean, nSamples, batchSize = 128, lr = 1.5e-3) {
+          const indices = new Int32Array(nSamples);
+          for (let i = 0; i < nSamples; i++) indices[i] = i;
+          for (let i = nSamples - 1; i > 0; i--) {
+            const j = Math.floor(this.rng() * (i + 1));
+            const tmp = indices[i];
+            indices[i] = indices[j];
+            indices[j] = tmp;
+          }
+
+          const beta1 = 0.9;
+          const beta2 = 0.999;
+          const eps = 1e-8;
+
+          const [d0, d1, d2, d3, d4] = this.dims;
+          const W0 = this.W[0], W1 = this.W[1], W2 = this.W[2], W3 = this.W[3];
+          const b0 = this.b[0], b1 = this.b[1], b2 = this.b[2], b3 = this.b[3];
+
+          for (let start = 0; start < nSamples; start += batchSize) {
+            const B = Math.min(batchSize, nSamples - start);
+            this.t += 1;
+            const bc1 = 1.0 - Math.pow(beta1, this.t);
+            const bc2 = 1.0 - Math.pow(beta2, this.t);
+
+            // Activations per sample in batch
+            const H1 = new Float32Array(B * d1);
+            const H2 = new Float32Array(B * d2);
+            const H3 = new Float32Array(B * d3);
+            const Out = new Float32Array(B * d4);
+
+            // Forward pass
+            for (let s = 0; s < B; s++) {
+              const sampleIdx = indices[start + s];
+              const xOff = sampleIdx * d0;
+              const h1Off = s * d1;
+              const h2Off = s * d2;
+              const h3Off = s * d3;
+              const oOff = s * d4;
+
+              // Layer 0: 784 -> 256 (ReLU)
+              for (let j = 0; j < d1; j++) {
+                let sum = b0[j];
+                for (let i = 0; i < d0; i++) {
+                  const xv = XNoisy[xOff + i];
+                  if (xv !== 0) sum += xv * W0[i * d1 + j];
+                }
+                H1[h1Off + j] = sum > 0 ? sum : 0;
+              }
+
+              // Layer 1: 256 -> 64 (ReLU bottleneck)
+              for (let j = 0; j < d2; j++) {
+                let sum = b1[j];
+                for (let i = 0; i < d1; i++) {
+                  const hv = H1[h1Off + i];
+                  if (hv !== 0) sum += hv * W1[i * d2 + j];
+                }
+                H2[h2Off + j] = sum > 0 ? sum : 0;
+              }
+
+              // Layer 2: 64 -> 256 (ReLU)
+              for (let j = 0; j < d3; j++) {
+                let sum = b2[j];
+                for (let i = 0; i < d2; i++) {
+                  const hv = H2[h2Off + i];
+                  if (hv !== 0) sum += hv * W2[i * d3 + j];
+                }
+                H3[h3Off + j] = sum > 0 ? sum : 0;
+              }
+
+              // Layer 3: 256 -> 784 (Identity output)
+              for (let j = 0; j < d4; j++) {
+                let sum = b3[j];
+                for (let i = 0; i < d3; i++) {
+                  const hv = H3[h3Off + i];
+                  if (hv !== 0) sum += hv * W3[i * d4 + j];
+                }
+                Out[oOff + j] = sum;
+              }
+            }
+
+            // Gradients
+            const gW0 = new Float32Array(d0 * d1), gb0 = new Float32Array(d1);
+            const gW1 = new Float32Array(d1 * d2), gb1 = new Float32Array(d2);
+            const gW2 = new Float32Array(d2 * d3), gb2 = new Float32Array(d3);
+            const gW3 = new Float32Array(d3 * d4), gb3 = new Float32Array(d4);
+
+            const dOut = new Float32Array(d4);
+            const dH3 = new Float32Array(d3);
+            const dH2 = new Float32Array(d2);
+            const dH1 = new Float32Array(d1);
+            const invScale = 2.0 / (B * d4);
+
+            for (let s = 0; s < B; s++) {
+              const sampleIdx = indices[start + s];
+              const xOff = sampleIdx * d0;
+              const h1Off = s * d1;
+              const h2Off = s * d2;
+              const h3Off = s * d3;
+              const oOff = s * d4;
+
+              // dOut = 2 * (Out - XClean) / (B * 784)
+              for (let j = 0; j < d4; j++) {
+                const g = (Out[oOff + j] - XClean[xOff + j]) * invScale;
+                dOut[j] = g;
+                gb3[j] += g;
+              }
+
+              // Backprop Layer 3
+              for (let i = 0; i < d3; i++) {
+                const h3v = H3[h3Off + i];
+                let gradSum = 0;
+                const wRow = i * d4;
+                if (h3v > 0) {
+                  for (let j = 0; j < d4; j++) {
+                    const go = dOut[j];
+                    gW3[wRow + j] += h3v * go;
+                    gradSum += go * W3[wRow + j];
+                  }
+                  dH3[i] = gradSum;
+                } else {
+                  dH3[i] = 0;
+                }
+                gb2[i] += dH3[i];
+              }
+
+              // Backprop Layer 2
+              for (let i = 0; i < d2; i++) {
+                const h2v = H2[h2Off + i];
+                let gradSum = 0;
+                const wRow = i * d3;
+                if (h2v > 0) {
+                  for (let j = 0; j < d3; j++) {
+                    const gh = dH3[j];
+                    gW2[wRow + j] += h2v * gh;
+                    gradSum += gh * W2[wRow + j];
+                  }
+                  dH2[i] = gradSum;
+                } else {
+                  dH2[i] = 0;
+                }
+                gb1[i] += dH2[i];
+              }
+
+              // Backprop Layer 1
+              for (let i = 0; i < d1; i++) {
+                const h1v = H1[h1Off + i];
+                let gradSum = 0;
+                const wRow = i * d2;
+                if (h1v > 0) {
+                  for (let j = 0; j < d2; j++) {
+                    const gh = dH2[j];
+                    gW1[wRow + j] += h1v * gh;
+                    gradSum += gh * W1[wRow + j];
+                  }
+                  dH1[i] = gradSum;
+                } else {
+                  dH1[i] = 0;
+                }
+                gb0[i] += dH1[i];
+              }
+
+              // Backprop Layer 0
+              for (let i = 0; i < d0; i++) {
+                const xv = XNoisy[xOff + i];
+                if (xv !== 0) {
+                  const wRow = i * d1;
+                  for (let j = 0; j < d1; j++) {
+                    gW0[wRow + j] += xv * dH1[j];
+                  }
+                }
+              }
+            }
+
+            // Adam parameter updates
+            const gradsW = [gW0, gW1, gW2, gW3];
+            const gradsb = [gb0, gb1, gb2, gb3];
+            for (let l = 0; l < 4; l++) {
+              const Wl = this.W[l], mWl = this.mW[l], vWl = this.vW[l], gWl = gradsW[l];
+              for (let k = 0; k < Wl.length; k++) {
+                const g = gWl[k];
+                const m = beta1 * mWl[k] + (1 - beta1) * g;
+                const v = beta2 * vWl[k] + (1 - beta2) * g * g;
+                mWl[k] = m;
+                vWl[k] = v;
+                Wl[k] -= lr * (m / bc1) / (Math.sqrt(v / bc2) + eps);
+              }
+
+              const bl = this.b[l], mbl = this.mb[l], vbl = this.vb[l], gbl = gradsb[l];
+              for (let k = 0; k < bl.length; k++) {
+                const g = gbl[k];
+                const m = beta1 * mbl[k] + (1 - beta1) * g;
+                const v = beta2 * vbl[k] + (1 - beta2) * g * g;
+                mbl[k] = m;
+                vbl[k] = v;
+                bl[k] -= lr * (m / bc1) / (Math.sqrt(v / bc2) + eps);
+              }
+            }
+          }
+        }
+
+        // Predict clipped reconstruction and compute full-dataset MSE loss
+        predictAndLoss(X, nSamples) {
+          const [d0, d1, d2, d3, d4] = this.dims;
+          const W0 = this.W[0], W1 = this.W[1], W2 = this.W[2], W3 = this.W[3];
+          const b0 = this.b[0], b1 = this.b[1], b2 = this.b[2], b3 = this.b[3];
+
+          const reconPreview = new Float32Array(8 * d4);
+          const h1 = new Float32Array(d1);
+          const h2 = new Float32Array(d2);
+          const h3 = new Float32Array(d3);
+
+          let totalSqErr = 0.0;
+
+          for (let s = 0; s < nSamples; s++) {
+            const xOff = s * d0;
+
+            for (let j = 0; j < d1; j++) {
+              let sum = b0[j];
+              for (let i = 0; i < d0; i++) {
+                const xv = X[xOff + i];
+                if (xv !== 0) sum += xv * W0[i * d1 + j];
+              }
+              h1[j] = sum > 0 ? sum : 0;
+            }
+
+            for (let j = 0; j < d2; j++) {
+              let sum = b1[j];
+              for (let i = 0; i < d1; i++) {
+                const hv = h1[i];
+                if (hv !== 0) sum += hv * W1[i * d2 + j];
+              }
+              h2[j] = sum > 0 ? sum : 0;
+            }
+
+            for (let j = 0; j < d3; j++) {
+              let sum = b2[j];
+              for (let i = 0; i < d2; i++) {
+                const hv = h2[i];
+                if (hv !== 0) sum += hv * W2[i * d3 + j];
+              }
+              h3[j] = sum > 0 ? sum : 0;
+            }
+
+            for (let j = 0; j < d4; j++) {
+              let sum = b3[j];
+              for (let i = 0; i < d3; i++) {
+                const hv = h3[i];
+                if (hv !== 0) sum += hv * W3[i * d4 + j];
+              }
+              const clipped = sum < 0 ? 0 : (sum > 1 ? 1 : sum);
+              const diff = clipped - X[xOff + j];
+              totalSqErr += diff * diff;
+              if (s < 8) {
+                reconPreview[s * d4 + j] = clipped;
+              }
+            }
+          }
+
+          return {
+            loss: totalSqErr / (nSamples * d4),
+            reconPreview
+          };
+        }
+
+        // encode(mlp, X, layer_idx=1) -> 64-D bottleneck latent features
+        encode(X, nSamples) {
+          const [d0, d1, d2] = this.dims;
+          const W0 = this.W[0], W1 = this.W[1];
+          const b0 = this.b[0], b1 = this.b[1];
+
+          const latent = new Float32Array(nSamples * d2);
+          const h1 = new Float32Array(d1);
+
+          for (let s = 0; s < nSamples; s++) {
+            const xOff = s * d0;
+            const lOff = s * d2;
+
+            for (let j = 0; j < d1; j++) {
+              let sum = b0[j];
+              for (let i = 0; i < d0; i++) {
+                const xv = X[xOff + i];
+                if (xv !== 0) sum += xv * W0[i * d1 + j];
+              }
+              h1[j] = sum > 0 ? sum : 0;
+            }
+
+            for (let j = 0; j < d2; j++) {
+              let sum = b1[j];
+              for (let i = 0; i < d1; i++) {
+                const hv = h1[i];
+                if (hv !== 0) sum += hv * W1[i * d2 + j];
+              }
+              latent[lOff + j] = sum > 0 ? sum : 0;
+            }
+          }
+
+          return latent;
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 5. Downstream Multinomial Logistic Regression Probe
+      //    Trained exclusively on latent_labeled (64-D) -> y_labeled
+      // ---------------------------------------------------------
+      function trainAndEvaluateLinearProbe(latentAll, yTrue, labelIdx, nSamples) {
+        const dim = 64;
+        const numClasses = 10;
+        const W = new Float32Array(dim * numClasses);
+        const b = new Float32Array(numClasses);
+
+        const nTrain = labelIdx.length;
+        const lr = 0.08;
+        const l2 = 1e-3;
+        const epochs = 450;
+
+        const logits = new Float32Array(numClasses);
+        const probs = new Float32Array(numClasses);
+
+        for (let ep = 0; ep < epochs; ep++) {
+          const gW = new Float32Array(dim * numClasses);
+          const gb = new Float32Array(numClasses);
+
+          for (let k = 0; k < nTrain; k++) {
+            const idx = labelIdx[k];
+            const target = yTrue[idx];
+            const off = idx * dim;
+
+            let maxLogit = -Infinity;
+            for (let c = 0; c < numClasses; c++) {
+              let z = b[c];
+              for (let d = 0; d < dim; d++) {
+                z += latentAll[off + d] * W[d * numClasses + c];
+              }
+              logits[c] = z;
+              if (z > maxLogit) maxLogit = z;
+            }
+
+            let sumExp = 0;
+            for (let c = 0; c < numClasses; c++) {
+              const e = Math.exp(logits[c] - maxLogit);
+              probs[c] = e;
+              sumExp += e;
+            }
+            for (let c = 0; c < numClasses; c++) {
+              probs[c] /= sumExp;
+            }
+
+            for (let c = 0; c < numClasses; c++) {
+              const err = probs[c] - (c === target ? 1.0 : 0.0);
+              gb[c] += err;
+              for (let d = 0; d < dim; d++) {
+                gW[d * numClasses + c] += latentAll[off + d] * err;
+              }
+            }
+          }
+
+          for (let d = 0; d < dim; d++) {
+            for (let c = 0; c < numClasses; c++) {
+              const idxW = d * numClasses + c;
+              W[idxW] -= lr * (gW[idxW] / nTrain + l2 * W[idxW]);
+            }
+          }
+          for (let c = 0; c < numClasses; c++) {
+            b[c] -= lr * (gb[c] / nTrain);
+          }
+        }
+
+        // Evaluate on held-out eval_mask (all indices NOT in labelIdx)
+        const isTrain = new Uint8Array(nSamples);
+        for (let k = 0; k < nTrain; k++) isTrain[labelIdx[k]] = 1;
+
+        const cm = Array.from({ length: 10 }, () => new Int32Array(10));
+        let correct = 0;
+        let evalTotal = 0;
+
+        for (let i = 0; i < nSamples; i++) {
+          if (isTrain[i]) continue;
+          evalTotal++;
+          const off = i * dim;
+          let bestC = 0;
+          let bestZ = -Infinity;
+          for (let c = 0; c < numClasses; c++) {
+            let z = b[c];
+            for (let d = 0; d < dim; d++) {
+              z += latentAll[off + d] * W[d * numClasses + c];
+            }
+            if (z > bestZ) {
+              bestZ = z;
+              bestC = c;
+            }
+          }
+          const trueC = yTrue[i];
+          cm[trueC][bestC] += 1;
+          if (bestC === trueC) correct++;
+        }
+
+        return {
+          accuracy: evalTotal > 0 ? correct / evalTotal : 0,
+          cm
+        };
+      }
+
+      // ---------------------------------------------------------
+      // 6. Plot Renderers: 3x8 Digit Grid & 10x10 Confusion Matrix
+      // ---------------------------------------------------------
+      const rowCorrupted = document.getElementById("row-corrupted");
+      const rowClean = document.getElementById("row-clean");
+      const rowRecon = document.getElementById("row-recon");
+
+      const canvasesCorrupted = [];
+      const canvasesClean = [];
+      const canvasesRecon = [];
+
+      function buildDigitCanvases() {
+        [rowCorrupted, rowClean, rowRecon].forEach((container, rIdx) => {
+          container.innerHTML = "";
+          const targetArr = rIdx === 0 ? canvasesCorrupted : rIdx === 1 ? canvasesClean : canvasesRecon;
+          targetArr.length = 0;
+
+          for (let c = 0; c < 8; c++) {
+            const cell = document.createElement("div");
+            cell.className = "aspect-square bg-black rounded-md overflow-hidden border border-white/15 shadow-inner";
+            const cvs = document.createElement("canvas");
+            cvs.width = 28;
+            cvs.height = 28;
+            cvs.className = "w-full h-full block mnist-pixel-canvas";
+            cell.appendChild(cvs);
+            container.appendChild(cell);
+            targetArr.push(cvs);
+          }
+        });
+      }
+
+      function drawDigitToCanvas(cvs, flatArr, offset) {
+        const ctx = cvs.getContext("2d");
+        const imgData = ctx.createImageData(28, 28);
+        const data = imgData.data;
+        for (let p = 0; p < 784; p++) {
+          const val = Math.round(Math.max(0, Math.min(1, flatArr[offset + p])) * 255);
+          const idx = p * 4;
+          data[idx] = val;
+          data[idx + 1] = val;
+          data[idx + 2] = val;
+          data[idx + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      function updateReconstructionGrid(XClean, XNoisy, XReconPreview) {
+        for (let c = 0; c < 8; c++) {
+          const off = c * 784;
+          drawDigitToCanvas(canvasesCorrupted[c], XNoisy, off);
+          drawDigitToCanvas(canvasesClean[c], XClean, off);
+          drawDigitToCanvas(canvasesRecon[c], XReconPreview, off);
+        }
+      }
+
+      // Render Matplotlib-style "Blues" Confusion Matrix + Colorbar
+      function renderConfusionMatrix(cm) {
+        const canvas = document.getElementById("confusionCanvas");
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(320, Math.floor(rect.width));
+        const height = Math.max(270, Math.floor(rect.height));
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Background #120a3a
+        ctx.fillStyle = "#120a3a";
+        ctx.fillRect(0, 0, width, height);
+
+        const padLeft = 56;
+        const padRight = 68;
+        const padTop = 38;
+        const padBottom = 46;
+
+        const gridSize = Math.min(width - padLeft - padRight, height - padTop - padBottom);
+        const startX = padLeft + ((width - padLeft - padRight) - gridSize) / 2;
+        const startY = padTop;
+        const cell = gridSize / 10;
+
+        let maxVal = 1;
+        for (let i = 0; i < 10; i++) {
+          for (let j = 0; j < 10; j++) {
+            if (cm[i][j] > maxVal) maxVal = cm[i][j];
+          }
+        }
+
+        // Matplotlib "Blues" colormap interpolation
+        function bluesColor(t) {
+          const stops = [
+            [247, 251, 255],
+            [198, 219, 239],
+            [107, 174, 214],
+            [33, 113, 181],
+            [8, 48, 107]
+          ];
+          const scaled = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+          const i0 = Math.floor(scaled);
+          const i1 = Math.min(stops.length - 1, i0 + 1);
+          const f = scaled - i0;
+          const r = Math.round(stops[i0][0] + (stops[i1][0] - stops[i0][0]) * f);
+          const g = Math.round(stops[i0][1] + (stops[i1][1] - stops[i0][1]) * f);
+          const b = Math.round(stops[i0][2] + (stops[i1][2] - stops[i0][2]) * f);
+          return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Cells & Counts
+        ctx.font = `${width < 420 ? 9 : 11}px Inter, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i < 10; i++) {
+          for (let j = 0; j < 10; j++) {
+            const val = cm[i][j];
+            const ratio = val / maxVal;
+            const cx = startX + j * cell;
+            const cy = startY + i * cell;
+
+            ctx.fillStyle = bluesColor(ratio);
+            ctx.fillRect(cx, cy, cell + 0.4, cell + 0.4);
+
+            // Matplotlib text contrast rule: white if value >= max/2 else black
+            ctx.fillStyle = val >= maxVal / 2 ? "#ffffff" : "#000000";
+            ctx.fillText(String(val), cx + cell / 2, cy + cell / 2);
+          }
+        }
+
+        // Border around matrix
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(startX, startY, gridSize, gridSize);
+
+        // Ticks 0..9
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "11px Inter, sans-serif";
+        for (let k = 0; k < 10; k++) {
+          // X ticks
+          const tx = startX + (k + 0.5) * cell;
+          ctx.beginPath();
+          ctx.moveTo(tx, startY + gridSize);
+          ctx.lineTo(tx, startY + gridSize + 4);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(String(k), tx, startY + gridSize + 7);
+
+          // Y ticks
+          const ty = startY + (k + 0.5) * cell;
+          ctx.beginPath();
+          ctx.moveTo(startX - 4, ty);
+          ctx.lineTo(startX, ty);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(k), startX - 7, ty);
+        }
+
+        // Title & Axis Labels
+        ctx.font = "600 13px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Downstream probe — confusion matrix", startX + gridSize / 2, startY / 2);
+
+        ctx.font = "500 12px Inter, sans-serif";
+        ctx.fillText("Predicted", startX + gridSize / 2, startY + gridSize + 30);
+
+        ctx.save();
+        ctx.translate(startX - 36, startY + gridSize / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("True", 0, 0);
+        ctx.restore();
+
+        // Colorbar
+        const cbX = startX + gridSize + 14;
+        const cbW = 14;
+        const cbH = gridSize;
+        for (let py = 0; py < cbH; py++) {
+          const t = 1 - py / cbH;
+          ctx.fillStyle = bluesColor(t);
+          ctx.fillRect(cbX, startY + py, cbW, 1.5);
+        }
+        ctx.strokeStyle = "#ffffff";
+        ctx.strokeRect(cbX, startY, cbW, cbH);
+
+        ctx.font = "10px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const cbSteps = 4;
+        for (let s = 0; s <= cbSteps; s++) {
+          const frac = s / cbSteps;
+          const val = Math.round(maxVal * (1 - frac));
+          const yPos = startY + frac * cbH;
+          ctx.fillText(String(val), cbX + cbW + 5, yPos);
+        }
+
+        ctx.restore();
+      }
+
+      // ---------------------------------------------------------
+      // 7. Interactive Pipeline Controller
+      // ---------------------------------------------------------
+      const sidebar = document.getElementById("sidebar");
+      const mobileToggleBtn = document.getElementById("mobileToggleBtn");
+      const logoFileInput = document.getElementById("logoFileInput");
+      const defaultLogoSvg = document.getElementById("defaultLogoSvg");
+      const customLogoImg = document.getElementById("customLogoImg");
+
+      const runModeRadios = document.querySelectorAll('input[name="runMode"]');
+      const nSamplesSlider = document.getElementById("nSamplesSlider");
+      const nSamplesValue = document.getElementById("nSamplesValue");
+      const maxEpochsContainer = document.getElementById("maxEpochsContainer");
+      const maxEpochsSlider = document.getElementById("maxEpochsSlider");
+      const maxEpochsValue = document.getElementById("maxEpochsValue");
+      const corruptionSlider = document.getElementById("corruptionSlider");
+      const corruptionValue = document.getElementById("corruptionValue");
+      const labelsPerClassSlider = document.getElementById("labelsPerClassSlider");
+      const labelsPerClassValue = document.getElementById("labelsPerClassValue");
+
+      const runBtn = document.getElementById("runBtn");
+      const runBtnText = document.getElementById("runBtnText");
+      const stopBtn = document.getElementById("stopBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const progressBar = document.getElementById("progressBar");
+      const epochText = document.getElementById("epochText");
+      const maxEpochText = document.getElementById("maxEpochText");
+      const lossText = document.getElementById("lossText");
+      const reconTitle = document.getElementById("reconTitle");
+      const pretextAlert = document.getElementById("pretextAlert");
+      const pretextAlertIcon = document.getElementById("pretextAlertIcon");
+      const pretextAlertMsg = document.getElementById("pretextAlertMsg");
+
+      const probeSection = document.getElementById("probeSection");
+      const probeSuccessText = document.getElementById("probeSuccessText");
+
+      let cachedMnist = null;
+      let lastConfusionMatrix = null;
+      let isRunning = false;
+      let stopRequested = false;
+
+      function getSelectedMode() {
+        for (const r of runModeRadios) {
+          if (r.checked) return r.value;
+        }
+        return "Fixed Epochs";
+      }
+
+      function showPretextAlert(type, message) {
+        pretextAlert.classList.remove("hidden", "st-alert-success", "st-alert-warning");
+        if (type === "success") {
+          pretextAlert.classList.add("st-alert-success");
+          pretextAlertIcon.innerHTML = `<svg class="w-4 h-4 text-emerald-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`;
+        } else {
+          pretextAlert.classList.add("st-alert-warning");
+          pretextAlertIcon.innerHTML = `<svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+        }
+        pretextAlertMsg.textContent = message;
+      }
+
+      function setControlsDisabled(disabled) {
+        runBtn.disabled = disabled;
+        resetBtn.disabled = disabled;
+        nSamplesSlider.disabled = disabled;
+        corruptionSlider.disabled = disabled;
+        labelsPerClassSlider.disabled = disabled;
+        stopBtn.disabled = !disabled;
+        runBtnText.textContent = disabled ? "Training SSL..." : "Run SSL";
+      }
+
+      function ensureMnistData(nSamples) {
+        if (!cachedMnist || cachedMnist.nSamples !== nSamples) {
+          cachedMnist = generateMnistSubset(nSamples, 0);
+        }
+        return cachedMnist;
+      }
+
+      function previewInitialState() {
+        const nSamples = parseInt(nSamplesSlider.value, 10);
+        const maxEpochs = parseInt(maxEpochsSlider.value, 10);
+        const corruptionFrac = parseFloat(corruptionSlider.value);
+
+        const data = ensureMnistData(nSamples);
+        const maskRng = createRng(42);
+        const noisyPreview = new Float32Array(8 * 784);
+        const blankRecon = new Float32Array(8 * 784);
+
+        for (let i = 0; i < 8 * 784; i++) {
+          noisyPreview[i] = maskRng() > corruptionFrac ? data.X[i] : 0.0;
+        }
+
+        epochText.textContent = "0";
+        maxEpochText.textContent = String(maxEpochs);
+        lossText.textContent = "—";
+        reconTitle.textContent = "Epoch 0  —  reconstruction loss —";
+        progressBar.style.width = "0%";
+        pretextAlert.classList.add("hidden");
+        probeSection.classList.add("hidden");
+        lastConfusionMatrix = null;
+
+        updateReconstructionGrid(data.X, noisyPreview, blankRecon);
+      }
+
+      const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 40));
+
+      async function runSSLPipeline() {
+        if (isRunning) return;
+        isRunning = true;
+        stopRequested = false;
+        setControlsDisabled(true);
+        pretextAlert.classList.add("hidden");
+        probeSection.classList.add("hidden");
+
+        const mode = getSelectedMode();
+        const nSamples = parseInt(nSamplesSlider.value, 10);
+        const maxEpochs = parseInt(maxEpochsSlider.value, 10);
+        const corruptionFrac = parseFloat(corruptionSlider.value);
+        const labelsPerClass = parseInt(labelsPerClassSlider.value, 10);
+
+        const { X, y } = ensureMnistData(nSamples);
+        const labelIdx = selectLabeledIndices(y, labelsPerClass, 1);
+
+        const ae = new DenoisingAutoencoder(0);
+        const maskRng = createRng(42);
+        const XNoisy = new Float32Array(nSamples * 784);
+        const losses = [];
+        let epoch = 0;
+
+        while (true) {
+          if (stopRequested) {
+            showPretextAlert("warning", `Pretext training stopped at epoch ${epoch}.`);
+            break;
+          }
+
+          epoch += 1;
+
+          // Apply pixel masking noise: mask = (rng.rand(*X.shape) > corruption_frac)
+          for (let i = 0; i < X.length; i++) {
+            XNoisy[i] = maskRng() > corruptionFrac ? X[i] : 0.0;
+          }
+
+          // Train 1 epoch of denoising autoencoder (label-free)
+          ae.partialFit(XNoisy, X, nSamples, 128, 1.5e-3);
+
+          // Evaluate clipped reconstruction MSE loss
+          const { loss, reconPreview } = ae.predictAndLoss(X, nSamples);
+          losses.push(loss);
+
+          // Update progress, status & 3x8 reconstruction plot
+          epochText.textContent = String(epoch);
+          maxEpochText.textContent = String(maxEpochs);
+          lossText.textContent = loss.toFixed(4);
+          reconTitle.textContent = `Epoch ${epoch}  —  reconstruction loss ${loss.toFixed(4)}`;
+          const pct = Math.min((epoch / maxEpochs) * 100, 100);
+          progressBar.style.width = `${pct.toFixed(1)}%`;
+
+          updateReconstructionGrid(X, XNoisy, reconPreview);
+
+          if (mode === "Fixed Epochs" && epoch >= maxEpochs) {
+            showPretextAlert("warning", "Max epochs reached");
+            break;
+          }
+
+          if (mode === "Until Converged" && losses.length > 5) {
+            const recent = losses.slice(-5);
+            const span = Math.max(...recent) - Math.min(...recent);
+            if (span < 1e-5) {
+              showPretextAlert("success", `Converged at epoch ${epoch}`);
+              break;
+            }
+          }
+
+          if (epoch >= 300) {
+            showPretextAlert("warning", "Safety cap (300 epochs) reached");
+            break;
+          }
+
+          await nextFrame();
+        }
+
+        // =========================
+        // DOWNSTREAM LINEAR PROBE
+        // =========================
+        const latentAll = ae.encode(X, nSamples);
+        const { accuracy, cm } = trainAndEvaluateLinearProbe(latentAll, y, labelIdx, nSamples);
+        lastConfusionMatrix = cm;
+
+        probeSuccessText.textContent =
+          `Pretext training complete. Linear-probe accuracy on held-out digits, ` +
+          `using only ${labelIdx.length} labels total (~${labelsPerClass}/digit): ${(accuracy * 100).toFixed(2)}%`;
+
+        probeSection.classList.remove("hidden");
+        renderConfusionMatrix(cm);
+
+        isRunning = false;
+        setControlsDisabled(false);
+      }
+
+      // Event Listeners
+      mobileToggleBtn.addEventListener("click", () => {
+        sidebar.classList.toggle("hidden");
+      });
+
+      runModeRadios.forEach((radio) => {
+        radio.addEventListener("change", () => {
+          const isFixed = getSelectedMode() === "Fixed Epochs";
+          maxEpochsContainer.style.opacity = isFixed ? "1" : "0.45";
+          maxEpochsSlider.disabled = !isFixed;
+        });
+      });
+
+      nSamplesSlider.addEventListener("input", () => {
+        nSamplesValue.textContent = nSamplesSlider.value;
+        if (!isRunning) previewInitialState();
+      });
+
+      maxEpochsSlider.addEventListener("input", () => {
+        maxEpochsValue.textContent = maxEpochsSlider.value;
+        maxEpochText.textContent = maxEpochsSlider.value;
+      });
+
+      corruptionSlider.addEventListener("input", () => {
+        corruptionValue.textContent = parseFloat(corruptionSlider.value).toFixed(2);
+        if (!isRunning) previewInitialState();
+      });
+
+      labelsPerClassSlider.addEventListener("input", () => {
+        labelsPerClassValue.textContent = labelsPerClassSlider.value;
+      });
+
+      runBtn.addEventListener("click", () => {
+        runSSLPipeline();
+      });
+
+      // ---------------------------------------------------------
+      // Updated Pipeline Handler supporting Supervised & SSL
+      // ---------------------------------------------------------
+      const learningParadigmRadios = document.querySelectorAll('input[name="learningParadigm"]');
+
+      function getSelectedParadigm() {
+        for (const r of learningParadigmRadios) {
+          if (r.checked) return r.value;
+        }
+        return "ssl";
+      }
+
+      async function runSSLPipeline() {
+        if (isRunning) return;
+        isRunning = true;
+        stopRequested = false;
+        setControlsDisabled(true);
+        pretextAlert.classList.add("hidden");
+        probeSection.classList.add("hidden");
+
+        const paradigm = getSelectedParadigm();
+        const mode = getSelectedMode();
+        const nSamples = parseInt(nSamplesSlider.value, 10);
+        const maxEpochs = parseInt(maxEpochsSlider.value, 10);
+        const corruptionFrac = parseFloat(corruptionSlider.value);
+        const labelsPerClass = parseInt(labelsPerClassSlider.value, 10);
+
+        const { X, y } = ensureMnistData(nSamples);
+        const labelIdx = selectLabeledIndices(y, labelsPerClass, 1);
+
+        if (paradigm === "supervised") {
+          // Fully Supervised Training Mode: Train logistic classifier directly on raw pixels using all labeled examples
+          epochText.textContent = "1";
+          maxEpochText.textContent = "1";
+          lossText.textContent = "N/A (Supervised)";
+          reconTitle.textContent = "Fully Supervised Mode (Raw Pixels 784 &rarr; Softmax)";
+          progressBar.style.width = "100%";
+
+          showPretextAlert("success", "Training fully supervised classifier directly on labeled subset...");
+          await nextFrame();
+
+          const { accuracy, cm } = trainAndEvaluateLinearProbe(X, y, labelIdx, nSamples);
+          lastConfusionMatrix = cm;
+
+          probeSuccessText.textContent =
+            `Fully Supervised training complete. Accuracy on held-out test digits, ` +
+            `using ${labelIdx.length} labels total (~${labelsPerClass}/digit): ${(accuracy * 100).toFixed(2)}%`;
+
+          probeSection.classList.remove("hidden");
+          renderConfusionMatrix(cm);
+
+          isRunning = false;
+          setControlsDisabled(false);
+          return;
+        }
+
+        // Self-Supervised Pretext + Probe Pipeline
+        const ae = new DenoisingAutoencoder(0);
+        const maskRng = createRng(42);
+        const XNoisy = new Float32Array(nSamples * 784);
+        const losses = [];
+        let epoch = 0;
+
+        while (true) {
+          if (stopRequested) {
+            showPretextAlert("warning", `Pretext training stopped at epoch ${epoch}.`);
+            break;
+          }
+
+          epoch += 1;
+
+          for (let i = 0; i < X.length; i++) {
+            XNoisy[i] = maskRng() > corruptionFrac ? X[i] : 0.0;
+          }
+
+          ae.partialFit(XNoisy, X, nSamples, 128, 1.5e-3);
+
+          const { loss, reconPreview } = ae.predictAndLoss(X, nSamples);
+          losses.push(loss);
+
+          epochText.textContent = String(epoch);
+          maxEpochText.textContent = String(maxEpochs);
+          lossText.textContent = loss.toFixed(4);
+          reconTitle.textContent = `Epoch ${epoch}  —  reconstruction loss ${loss.toFixed(4)}`;
+          const pct = Math.min((epoch / maxEpochs) * 100, 100);
+          progressBar.style.width = `${pct.toFixed(1)}%`;
+
+          updateReconstructionGrid(X, XNoisy, reconPreview);
+
+          if (mode === "Fixed Epochs" && epoch >= maxEpochs) {
+            showPretextAlert("warning", "Max epochs reached");
+            break;
+          }
+
+          if (mode === "Until Converged" && losses.length > 5) {
+            const recent = losses.slice(-5);
+            const span = Math.max(...recent) - Math.min(...recent);
+            if (span < 1e-5) {
+              showPretextAlert("success", `Converged at epoch ${epoch}`);
+              break;
+            }
+          }
+
+          if (epoch >= 300) {
+            showPretextAlert("warning", "Safety cap (300 epochs) reached");
+            break;
+          }
+
+          await nextFrame();
+        }
+
+        const latentAll = ae.encode(X, nSamples);
+        const { accuracy, cm } = trainAndEvaluateLinearProbe(latentAll, y, labelIdx, nSamples);
+        lastConfusionMatrix = cm;
+
+        probeSuccessText.textContent =
+          `Pretext training complete. Linear-probe accuracy on held-out digits, ` +
+          `using only ${labelIdx.length} labels total (~${labelsPerClass}/digit): ${(accuracy * 100).toFixed(2)}%`;
+
+        probeSection.classList.remove("hidden");
+        renderConfusionMatrix(cm);
+
+        isRunning = false;
+        setControlsDisabled(false);
+      }
+
+      stopBtn.addEventListener("click", () => {
+        stopRequested = true;
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (!isRunning) previewInitialState();
+      });
+
+      logoFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          customLogoImg.src = ev.target.result;
+          customLogoImg.classList.remove("hidden");
+          defaultLogoSvg.classList.add("hidden");
+        };
+        reader.readAsDataURL(file);
+      });
+
+      window.addEventListener("resize", () => {
+        if (lastConfusionMatrix) {
+          renderConfusionMatrix(lastConfusionMatrix);
+        }
+      });
+
+      window.addEventListener("load", () => {
+        buildDigitCanvases();
+        previewInitialState();
+      });
+    })();
+  </script>
+</body>
+</html>
